@@ -4,11 +4,12 @@ import { NextResponse, type NextRequest } from "next/server";
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const supabaseUrl =
+    process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
+  const supabaseKey =
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY;
 
   // If Supabase env vars are not configured, skip auth check entirely
-  // This allows the app to render public pages without a Supabase connection
   if (!supabaseUrl || !supabaseKey || supabaseUrl.includes("127.0.0.1") || supabaseKey === "placeholder_anon_key") {
     const { pathname } = request.nextUrl;
     const isDashboardPage = pathname.startsWith("/dashboard");

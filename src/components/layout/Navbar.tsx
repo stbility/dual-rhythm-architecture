@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import type { User } from "@supabase/supabase-js";
 import { Activity, LayoutDashboard, FileText, CreditCard, Settings, LogOut, Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -31,13 +31,7 @@ export default function Navbar() {
   const [userMenuOpen, setUserMenuOpen] = useState(false);
 
   useEffect(() => {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-    // Skip Supabase auth check if env vars are not configured
-    if (!supabaseUrl || !supabaseKey || supabaseUrl.includes("127.0.0.1") || supabaseKey === "placeholder_anon_key") {
-      return;
-    }
+    if (!isSupabaseConfigured()) return;
 
     const supabase = createClient();
 
@@ -55,9 +49,7 @@ export default function Navbar() {
   }, []);
 
   const handleLogout = async () => {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (!supabaseUrl || !supabaseKey || supabaseUrl.includes("127.0.0.1") || supabaseKey === "placeholder_anon_key") {
+    if (!isSupabaseConfigured()) {
       setUserMenuOpen(false);
       window.location.href = "/";
       return;
