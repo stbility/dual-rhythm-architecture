@@ -54,7 +54,7 @@ export default function OAuthButtons({ redirectTo = "/dashboard" }: OAuthButtons
   const [error, setError] = useState<string | null>(null);
   const configured = isSupabaseConfigured();
 
-  const handleOAuth = async (provider: "google" | "azure" | "apple") => {
+  const handleOAuth = async (provider: "google" | "azuread" | "apple") => {
     if (!configured) {
       setError("Supabase not configured. Run: vercel env pull .env.local");
       return;
@@ -65,7 +65,7 @@ export default function OAuthButtons({ redirectTo = "/dashboard" }: OAuthButtons
     try {
       const supabase = createClient();
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
-        provider,
+        provider: provider as any,
         options: {
           redirectTo: `${window.location.origin}/auth/callback?redirect=${encodeURIComponent(redirectTo)}`,
         },
@@ -84,7 +84,7 @@ export default function OAuthButtons({ redirectTo = "/dashboard" }: OAuthButtons
 
   const providers = [
     { id: "google" as const, label: "Google", Icon: GoogleIcon },
-    { id: "azure" as const, label: "Microsoft", Icon: MicrosoftIcon },
+    { id: "azuread" as const, label: "Microsoft", Icon: MicrosoftIcon },
     { id: "apple" as const, label: "Apple", Icon: AppleIcon },
   ];
 
