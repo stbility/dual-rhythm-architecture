@@ -1,12 +1,7 @@
 import type { Metadata } from "next";
-import { Montserrat } from "next/font/google";
+import 'geist/font/sans';
+import 'geist/font/mono';
 import "./globals.css";
-
-const montserrat = Montserrat({
-  subsets: ["latin"],
-  variable: "--font-montserrat",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: "Dual-Rhythm Architecture™ — Structural Leadership Control System",
@@ -27,7 +22,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={montserrat.variable}>
+    <html lang="en" className="dark font-sans">
       <body className="min-h-screen bg-bg font-sans text-fg antialiased">
         {children}
       </body>

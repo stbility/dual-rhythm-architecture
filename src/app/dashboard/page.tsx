@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ClipboardList, BarChart3, FileText, History, CreditCard, ArrowRight, Activity } from "lucide-react";
+import { ClipboardList, BarChart3, FileText, History, ArrowRight, Activity } from "lucide-react";
+import { EntitlementOverviewCard } from '@/components/dashboard/EntitlementOverviewCard';
 
 const quickActions = [
   { href: "/dashboard/assessment", label: "New Assessment", desc: "Run The OSS Index™ evaluation", icon: ClipboardList },
@@ -25,23 +26,7 @@ export default function DashboardOverviewPage() {
         </p>
       </div>
 
-      <div className="glass-panel p-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-fg-subtle">
-              Current Plan
-            </p>
-            <p className="mt-1 text-lg font-bold text-fg">Free</p>
-            <p className="mt-1 text-xs text-fg-muted">
-              Upgrade to unlock Radar Charts, PDF Reports, and Benchmark analysis.
-            </p>
-          </div>
-          <Link href="/dashboard/subscription" className="btn-primary">
-            Upgrade
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-        </div>
-      </div>
+      <EntitlementOverviewCard />
 
       <div>
         <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-fg-subtle">

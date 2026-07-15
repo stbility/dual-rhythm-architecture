@@ -1,68 +1,48 @@
-// ============================================================
-// [Governance Layer] — HOW we interpret and govern
-// Risk Zone determination — Decision rules, NOT calculation.
-// Inherited from: skills/dra-canonical/SKILL.md Section V
-// ============================================================
-
 import type { RiskZone } from '@/types';
-import { RISK_ZONE_THRESHOLDS } from '@/types';
 
-/**
- * Determines the risk zone based on The OSS Index score.
- * 80-100: Structural Advantage
- * 65-79:  Controlled Stability
- * 50-64:  Fragile Balance
- * 35-49:  Destabilization Risk
- * 0-34:   Structural Instability
- */
-export function determineRiskZone(theossindex: number): RiskZone {
-  if (theossindex >= RISK_ZONE_THRESHOLDS.STRUCTURAL_ADVANTAGE) {
-    return 'Structural Advantage';
+const RISK_ZONE_THRESHOLDS = {
+  structuralAdvantage: 80,
+  controlledStability: 65,
+  fragileBalance: 50,
+  destabilizationRisk: 35,
+} as const;
+
+export function toClassificationScore(auditScore: number): number {
+  if (!Number.isFinite(auditScore) || auditScore < 0 || auditScore > 100) {
+    throw new RangeError('TheOSSIndex audit score must be between 0 and 100.');
   }
-  if (theossindex >= RISK_ZONE_THRESHOLDS.CONTROLLED_STABILITY) {
-    return 'Controlled Stability';
+  return Math.round(auditScore);
+}
+
+export function determineRiskZone(classificationScore: number): RiskZone {
+  if (!Number.isInteger(classificationScore) || classificationScore < 0 || classificationScore > 100) {
+    throw new RangeError('Risk classification score must be an integer between 0 and 100.');
   }
-  if (theossindex >= RISK_ZONE_THRESHOLDS.FRAGILE_BALANCE) {
-    return 'Fragile Balance';
-  }
-  if (theossindex >= RISK_ZONE_THRESHOLDS.DESTABILIZATION_RISK) {
-    return 'Destabilization Risk';
-  }
+  if (classificationScore >= RISK_ZONE_THRESHOLDS.structuralAdvantage) return 'Structural Advantage';
+  if (classificationScore >= RISK_ZONE_THRESHOLDS.controlledStability) return 'Controlled Stability';
+  if (classificationScore >= RISK_ZONE_THRESHOLDS.fragileBalance) return 'Fragile Balance';
+  if (classificationScore >= RISK_ZONE_THRESHOLDS.destabilizationRisk) return 'Destabilization Risk';
   return 'Structural Instability';
 }
 
-/**
- * Returns the score range for a given risk zone.
- */
 export function getRiskZoneRange(zone: RiskZone): { min: number; max: number } {
-  switch (zone) {
-    case 'Structural Advantage':
-      return { min: 80, max: 100 };
-    case 'Controlled Stability':
-      return { min: 65, max: 79 };
-    case 'Fragile Balance':
-      return { min: 50, max: 64 };
-    case 'Destabilization Risk':
-      return { min: 35, max: 49 };
-    case 'Structural Instability':
-      return { min: 0, max: 34 };
-  }
+  const ranges: Record<RiskZone, { min: number; max: number }> = {
+    'Structural Advantage': { min: 80, max: 100 },
+    'Controlled Stability': { min: 65, max: 79 },
+    'Fragile Balance': { min: 50, max: 64 },
+    'Destabilization Risk': { min: 35, max: 49 },
+    'Structural Instability': { min: 0, max: 34 },
+  };
+  return ranges[zone];
 }
 
-/**
- * Returns a human-readable interpretation of the risk zone.
- */
 export function getRiskZoneInterpretation(zone: RiskZone): string {
-  switch (zone) {
-    case 'Structural Advantage':
-      return 'Competitive stability moat. The organization has strong structural coherence under acceleration.';
-    case 'Controlled Stability':
-      return 'Acceleration manageable. The organization can sustain current pace with monitoring.';
-    case 'Fragile Balance':
-      return 'Volatility risk rising. Structural weaknesses are emerging under acceleration pressure.';
-    case 'Destabilization Risk':
-      return 'Recovery degradation visible. Immediate intervention recommended to restore stability.';
-    case 'Structural Instability':
-      return 'High collapse probability. Mandatory structural intervention required. Freeze expansion.';
-  }
+  const interpretations: Record<RiskZone, string> = {
+    'Structural Advantage': 'Competitive stability moat.',
+    'Controlled Stability': 'Acceleration manageable.',
+    'Fragile Balance': 'Volatility risk rising.',
+    'Destabilization Risk': 'Recovery degradation visible.',
+    'Structural Instability': 'High collapse probability.',
+  };
+  return interpretations[zone];
 }

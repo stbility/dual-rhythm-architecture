@@ -26,8 +26,8 @@ export default function AboutPage() {
           </div>
           <div className="glass-card p-6">
             <Award className="h-8 w-8 text-risk-yellow" />
-            <h3 className="mt-3 text-sm font-semibold text-fg">Certification</h3>
-            <p className="mt-1 text-xs text-fg-muted">ORG Stability Certification — a structured pathway for organizational assessment.</p>
+            <h3 className="mt-3 text-sm font-semibold text-fg">Future certification pathway</h3>
+            <p className="mt-1 text-xs text-fg-muted">Certification is part of the broader architecture and is explicitly outside this production MVP.</p>
           </div>
           <div className="glass-card p-6">
             <Globe className="h-8 w-8 text-primary" />

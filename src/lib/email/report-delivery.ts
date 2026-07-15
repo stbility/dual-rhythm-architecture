@@ -1,0 +1,25 @@
+import { Resend } from 'resend';
+
+type DeliveryStatus = 'delivered' | 'missing-configuration' | 'failed';
+
+export async function deliverReport(input: { to: string; assessmentId: string; pdf: Buffer }): Promise<{ delivered: boolean; status: DeliveryStatus; error?: string }> {
+  const key = process.env.RESEND_API_KEY;
+  if (!key) return { delivered: false, status: 'missing-configuration', error: 'RESEND_API_KEY is missing.' };
+  const from = process.env.REPORT_EMAIL_FROM;
+  if (!from) return { delivered: false, status: 'missing-configuration', error: 'REPORT_EMAIL_FROM is missing.' };
+  try {
+    const { error } = await new Resend(key).emails.send(
+      {
+        from,
+        to: input.to,
+        subject: 'Your The OSS Index™ Executive Report',
+        html: `<p>Your The OSS Index™ assessment is complete.</p><p>Assessment ID: <strong>${input.assessmentId}</strong></p><p>The attached PDF was generated from the same immutable Runtime snapshot shown in your Dashboard.</p>`,
+        attachments: [{ filename: `theossindex-${input.assessmentId}.pdf`, content: input.pdf }],
+      },
+      { headers: { 'Idempotency-Key': `theossindex-report-${input.assessmentId}` } },
+    );
+    return error ? { delivered: false, status: 'failed', error: error.message } : { delivered: true, status: 'delivered' };
+  } catch (error) {
+    return { delivered: false, status: 'failed', error: error instanceof Error ? error.message : 'Email delivery failed.' };
+  }
+}

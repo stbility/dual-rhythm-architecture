@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isOfficialSupabaseUrl } from './config';
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
@@ -7,10 +8,13 @@ export async function updateSession(request: NextRequest) {
   const supabaseUrl =
     process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
   const supabaseKey =
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY;
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    process.env.SUPABASE_PUBLISHABLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+    process.env.SUPABASE_ANON_KEY;
 
   // If Supabase env vars are not configured, skip auth check entirely
-  if (!supabaseUrl || !supabaseKey || supabaseUrl.includes("127.0.0.1") || supabaseKey === "placeholder_anon_key") {
+  if (!isOfficialSupabaseUrl(supabaseUrl) || !supabaseKey || supabaseKey === "placeholder_anon_key") {
     const { pathname } = request.nextUrl;
     const isDashboardPage = pathname.startsWith("/dashboard");
     // Redirect dashboard attempts to login page

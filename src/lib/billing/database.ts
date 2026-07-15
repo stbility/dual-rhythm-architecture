@@ -1,0 +1,40 @@
+import { createAdminClient } from '@/lib/supabase/admin';
+import type Stripe from 'stripe';
+
+export async function findOrCreateCustomer(input: { organizationId: string; userId: string; email: string | null }): Promise<string> {
+  const admin = createAdminClient();
+  const { data } = await admin.from('org_stripe_customers').select('stripe_customer_id').eq('organization_id', input.organizationId).maybeSingle();
+  if (data?.stripe_customer_id) return data.stripe_customer_id;
+  const { getStripe } = await import('./stripe');
+  const customer = await getStripe().customers.create({ email: input.email ?? undefined, metadata: { organization_id: input.organizationId, user_id: input.userId } });
+  const { error } = await admin.from('org_stripe_customers').insert({ organization_id: input.organizationId, stripe_customer_id: customer.id, created_by: input.userId });
+  if (error) throw new Error(`Stripe customer persistence failed: ${error.message}`);
+  return customer.id;
+}
+
+export async function organizationForCustomer(customerId: string): Promise<string | null> {
+  const { data } = await createAdminClient().from('org_stripe_customers').select('organization_id').eq('stripe_customer_id', customerId).maybeSingle();
+  return data?.organization_id ?? null;
+}
+
+export async function setTeamEntitlement(input: { organizationId: string; status: 'active' | 'past_due' | 'canceled' | 'expired'; stripeSubscription?: Stripe.Subscription }): Promise<void> {
+  const admin = createAdminClient();
+  await admin.from('org_entitlements').update({ entitlement_status: input.status, updated_at: new Date().toISOString() }).eq('organization_id', input.organizationId).eq('tier', 'team').eq('entitlement_status', 'active');
+  if (input.status === 'active') {
+    const { error } = await admin.from('org_entitlements').insert({ organization_id: input.organizationId, tier: 'team', entitlement_status: 'active', assessments_remaining: null, created_by: null });
+    if (error) throw new Error(`Team entitlement persistence failed: ${error.message}`);
+  }
+  if (input.stripeSubscription) {
+    const subscription = input.stripeSubscription;
+    const priceId = subscription.items.data[0]?.price.id;
+    if (!priceId) throw new Error('Stripe subscription has no price.');
+    const periodEnd = subscription.items.data[0]?.current_period_end;
+    const { error } = await admin.from('org_stripe_subscriptions').upsert({ organization_id: input.organizationId, stripe_subscription_id: subscription.id, stripe_price_id: priceId, billing_status: subscription.status, current_period_end: periodEnd ? new Date(periodEnd * 1000).toISOString() : null, cancel_at_period_end: subscription.cancel_at_period_end, created_by: null, updated_at: new Date().toISOString() }, { onConflict: 'stripe_subscription_id' });
+    if (error) throw new Error(`Subscription persistence failed: ${error.message}`);
+  }
+}
+
+export async function grantProfessional(organizationId: string): Promise<void> {
+  const { error } = await createAdminClient().from('org_entitlements').insert({ organization_id: organizationId, tier: 'professional', entitlement_status: 'active', assessments_remaining: 1, created_by: null });
+  if (error) throw new Error(`Professional entitlement persistence failed: ${error.message}`);
+}
