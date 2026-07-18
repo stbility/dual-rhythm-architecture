@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Activity, Mail, Lock, ArrowRight, Home } from "lucide-react";
 import OAuthButtons from "@/components/auth/OAuthButtons";
+import { authCallbackUrl } from "@/lib/auth/callback-url";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -23,7 +24,7 @@ export default function RegisterPage() {
 
     try {
       const supabase = createClient();
-      const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/auth/callback?redirect=/dashboard` } });
+      const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: authCallbackUrl('/dashboard') } });
 
       if (error) {
         setError(error.message);

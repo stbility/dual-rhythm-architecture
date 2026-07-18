@@ -4,7 +4,7 @@ import type { NTEntry, NTEntryCategory } from '@/types';
 export async function GET(request: Request) {
   const context = await getRequestContext(request);
   if (!context) return apiError('UNAUTHORIZED', 'Authentication is required.', 401);
-  if (!context.entitlement.canUseNarrative) return apiError('ENTITLEMENT_REQUIRED', 'Narrative Thread requires a Team subscription.', 403);
+  if (!context.entitlement.canUseNarrative) return apiError('ENTITLEMENT_REQUIRED', 'Narrative Thread requires Quarterly Track or Enterprise access.', 403);
   const assessmentId = new URL(request.url).searchParams.get('assessmentId') ?? undefined;
   try {
     return Response.json({ entries: await context.repository.listNarrative(context.identity, assessmentId) });
@@ -15,7 +15,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const context = await getRequestContext(request);
   if (!context) return apiError('UNAUTHORIZED', 'Authentication is required.', 401);
-  if (!context.entitlement.canUseNarrative) return apiError('ENTITLEMENT_REQUIRED', 'Narrative Thread requires a Team subscription.', 403);
+  if (!context.entitlement.canUseNarrative) return apiError('ENTITLEMENT_REQUIRED', 'Narrative Thread requires Quarterly Track or Enterprise access.', 403);
   try {
     const body = await parseJson(request) as { assessmentId?: string; category?: NTEntryCategory; title?: string; body?: string };
     if (!body.assessmentId || !(await context.repository.findAssessment(context.identity, body.assessmentId))) return apiError('ASSESSMENT_NOT_FOUND', 'Assessment was not found.', 404);

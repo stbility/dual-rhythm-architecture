@@ -12,7 +12,6 @@ const publicLinks = [
   { href: "/", label: "Home" },
   { href: "/products", label: "Products" },
   { href: "/assessment", label: "Assessment" },
-  { href: "/pricing", label: "Pricing" },
   { href: "/documentation", label: "Documentation" },
   { href: "/about", label: "About" },
 ];

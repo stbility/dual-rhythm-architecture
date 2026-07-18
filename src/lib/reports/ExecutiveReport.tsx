@@ -2,6 +2,7 @@ import React from 'react';
 import { Circle, Document, Line, Page, Polyline, StyleSheet, Svg, Text, Text as SvgText, View } from '@react-pdf/renderer';
 import { buildStrategyComparison, type StrategyComparisonPoint } from '@/lib/strategy';
 import { INDICATORS, type RuntimeOutput } from '@/types';
+import { REPORT_VARIANTS, type PaidReportVariant } from './report-variants';
 
 const styles = StyleSheet.create({
   page: { backgroundColor: '#0b1018', color: '#e8edf4', fontFamily: 'Helvetica', fontSize: 9, paddingBottom: 48, paddingHorizontal: 40, paddingTop: 38 },
@@ -38,11 +39,13 @@ const styles = StyleSheet.create({
 
 interface ExecutiveReportProps {
   runtime: RuntimeOutput;
+  variant: PaidReportVariant;
   onRender?: (props: unknown) => void;
 }
 
-export function ExecutiveReport({ runtime, onRender }: ExecutiveReportProps) {
+export function ExecutiveReport({ runtime, variant, onRender }: ExecutiveReportProps) {
   const { index } = runtime;
+  const reportDefinition = REPORT_VARIANTS[variant];
   const indicatorById = new Map(INDICATORS.map((indicator) => [indicator.id, indicator]));
   const scenario = runtime.strategy;
   const comparison = buildStrategyComparison({
@@ -52,11 +55,12 @@ export function ExecutiveReport({ runtime, onRender }: ExecutiveReportProps) {
     scenario,
   });
 
-  return <Document title={`The OSS Index - ${runtime.assessmentId}`} author="Dual-Rhythm Architecture" subject="Five-layer organizational stability report" onRender={onRender}>
+  return <Document title={`${reportDefinition.title} - ${runtime.assessmentId}`} author="Dual-Rhythm Architecture" subject="Five-layer organizational stability report" onRender={onRender}>
     <ReportPage runtime={runtime} layer="Layer 1">
-      <Text style={styles.eyebrow}>Dual-Rhythm Architecture - Executive Report</Text>
+      <Text style={styles.eyebrow}>Dual-Rhythm Architecture - {reportDefinition.title}</Text>
       <Text style={styles.title}>The Stability Triad Model™</Text>
       <Text style={styles.subtitle}>Physics authority and executive summary - Assessment {runtime.assessmentId}</Text>
+      <View style={styles.item}><Text style={styles.itemTitle}>Product delivery scope</Text><Text style={styles.body}>{reportDefinition.scope}</Text></View>
       <View style={styles.section}><Text style={styles.heading}>Physics principle</Text><Text style={styles.principle}>{'Instability Risk proportional to\nAcceleration / Recovery Integrity'}</Text><Text style={styles.body}>Acceleration is a risk amplifier. Recovery Integrity is the core stability variable. ER, PR, and RI jointly describe structural stability. This physics layer explains why the architecture exists and does not calculate the organization.</Text></View>
       <View style={styles.section}><Text style={styles.heading}>Executive summary</Text><Text style={styles.body}>The OSS Index™ is {index.theossindex}/100 in the {index.riskZone} zone. The software calculation uses only ER, PR, RI, and A through the canonical TheOSSIndex algorithm. Every value in this report is read from the same immutable Runtime snapshot used by the Dashboard.</Text></View>
       <View style={styles.grid}>{[['ER', index.er, 'Execution Rhythm'], ['PR', index.pr, 'Pressure Regulation'], ['RI', index.ri, 'Recovery Integrity'], ['A', index.a, 'Acceleration Intensity']].map(([label, value, name]) => <View key={label as string} style={styles.metric}><Text style={styles.metricLabel}>{name}</Text><Text style={styles.metricValue}>{label} {value}</Text></View>)}</View>
@@ -78,7 +82,7 @@ export function ExecutiveReport({ runtime, onRender }: ExecutiveReportProps) {
     </ReportPage>
 
     <ReportPage runtime={runtime} layer="Layer 4">
-      <Text style={styles.eyebrow}>Layer 4 - Explicit scenario</Text><Text style={styles.title}>Rhythm Strategy Curve™</Text><Text style={styles.subtitle}>Scenario Contract {scenario?.version ?? '1.0.0'} - Scenario, not prediction</Text>
+      <Text style={styles.eyebrow}>Layer 4 - Explicit scenario</Text><Text style={styles.title}>Rhythm Strategy Curve™</Text><Text style={styles.subtitle}>{variant === 'ceo-diagnostic' ? 'Point-in-time governance scope - no continuing monitoring entitlement' : `Scenario Contract ${scenario?.version ?? '1.0.0'} - Scenario, not prediction`}</Text>
       {scenario ? <><View style={styles.section}><Text style={styles.heading}>{scenario.name}</Text><Text style={styles.body}>This path was explicitly set by the user. Each milestone was calculated through the same Measurement Contract and TheOSSIndex engine. The red line holds the current score as a stated baseline assumption; the green line contains only explicit Scenario outputs. Neither line is a prediction.</Text></View><StrategyChart points={comparison} /><View style={styles.section}><Text style={styles.heading}>Canvas structure annotations</Text>{comparison.slice(1).map((point) => <View key={point.horizonMonths} style={styles.annotation}><Text style={styles.small}>{point.horizonMonths} months - score {point.dualRhythmScenario}, RI {scenario.milestones.find(({ horizonMonths }) => horizonMonths === point.horizonMonths)?.output.ri} - {point.affectedModules.length ? point.affectedModules.map(({ label }) => label).join(', ') : 'No module change from current inputs'}</Text></View>)}</View></> : <View style={styles.item}><Text style={styles.itemTitle}>No explicit Scenario in this report snapshot</Text><Text style={styles.body}>The layer remains structurally present. No forecast was invented and no automatic prediction was generated.</Text></View>}
     </ReportPage>
 

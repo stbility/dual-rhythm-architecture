@@ -1,8 +1,8 @@
 # Dual-Rhythm Architecture™ Product Definition Specification
 
 Status: Production Version  
-Version: 2.0.0  
-Founder approval: 2026-07-14  
+Version: 3.0.0
+Founder approval: 2026-07-18
 Authority source: `skills/dra-canonical/SKILL.md`
 
 ## Purpose
@@ -11,30 +11,31 @@ This document defines the approved commercial products for the production MVP. P
 
 ## Approved MVP products
 
-### Free Assessment
+### Quick Score
 
 - Price: free.
 - Access: authenticated users receive exactly one 20-indicator assessment.
-- Deliverable: simplified The OSS Index™ result and risk zone.
+- Deliverable: simplified The OSS Index™ result and risk zone from one complete 20-indicator assessment.
 - Exclusions: no PDF and no user-facing history.
 
-### Professional Report
+### CEO Diagnostic
 
-- Price: USD $55, one-time Stripe payment.
+- Price: USD $299, one-time Stripe payment.
 - Access: one complete assessment.
-- Deliverables: complete five-layer Dashboard, private PDF report, and email delivery.
-- Exclusions: no continuing history, Strategy scenarios, or continuing Narrative Thread access.
+- Deliverables: complete point-in-time diagnostic, private PDF report, and email delivery from one Runtime snapshot.
+- Exclusions: no continuing history or alert subscription.
 
-### Team Subscription
+### Quarterly Track
 
-- Price: USD $299 per month through Stripe.
+- Price: USD $699 every three months through Stripe.
 - Access: unlimited assessments while the database entitlement is active.
-- Deliverables: history, complete five-layer system, Rhythm Strategy Curve™ scenarios, Narrative Thread™, and PDF reports.
+- Deliverables: history, trend monitoring, Yellow/Red Alert subscription, and PDF reports.
 - Cancellation, expiry, or payment failure preserves records but blocks new protected resources. Successful recovery restores access.
 
-### Enterprise
+### Enterprise Platform
 
-- Commercial action: Contact Sales.
+- Price: USD $2,500 per month after a completed Contact Sales agreement.
+- Commercial action: Contact Sales; self-service purchase is prohibited.
 - Enterprise availability is determined by agreement and must not imply unavailable MVP capabilities.
 - Certification, SSO, private deployment, Partner License, and automated prediction are outside the MVP and must not be promised as available.
 
@@ -49,4 +50,4 @@ This document defines the approved commercial products for the production MVP. P
 
 ## Version rule
 
-This v2.0.0 specification supersedes the v1 commercial hierarchy for MVP implementation. Canonical v1.0.0, canonical variable meanings, the formula, IDs, and the `TheOSSIndex` namespace remain unchanged.
+This v3.0.0 specification supersedes the v2 commercial hierarchy for MVP implementation. The stable engineering tiers remain `free`, `professional`, `team`, and `enterprise`; they map respectively to Quick Score, CEO Diagnostic, Quarterly Track, and Enterprise Platform. Canonical v1.0.0, canonical variable meanings, the formula, IDs, and the `TheOSSIndex` namespace remain unchanged.

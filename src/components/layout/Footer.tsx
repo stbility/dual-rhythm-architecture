@@ -28,12 +28,6 @@ export default function Footer() {
               Products
             </Link>
             <Link
-              href="/pricing"
-              className="text-xs text-fg-subtle transition-colors hover:text-fg-muted"
-            >
-              Pricing
-            </Link>
-            <Link
               href="/documentation"
               className="text-xs text-fg-subtle transition-colors hover:text-fg-muted"
             >

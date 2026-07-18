@@ -10,7 +10,7 @@ export function CheckoutButton({ plan, children, className = 'btn-primary w-full
     setError(null);
     const response = await fetch('/api/billing/checkout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ plan }) });
     if (response.status === 401) {
-      window.location.href = `/login?redirect=${encodeURIComponent('/pricing')}`;
+      window.location.href = `/login?redirect=${encodeURIComponent('/products')}`;
       return;
     }
     const body = await response.json();

@@ -12,6 +12,7 @@ const expectedMigrationFiles = [
   '20260715143034_atomic_rsc_narrative_persistence.sql',
   '20260716182959_audit_operation_completeness.sql',
   '20260716183304_fix_scenario_narrative_ambiguity.sql',
+  '20260718140652_enterprise_entitlement_runtime_access.sql',
 ] as const;
 
 const sql = readFileSync(
@@ -24,6 +25,7 @@ const canonicalAlignmentSql = readFileSync(resolve(migrationDirectory, expectedM
 const scenarioNarrativeSql = readFileSync(resolve(migrationDirectory, expectedMigrationFiles[5]), 'utf8');
 const auditCompletenessSql = readFileSync(resolve(migrationDirectory, expectedMigrationFiles[6]), 'utf8');
 const scenarioNarrativeFixSql = readFileSync(resolve(migrationDirectory, expectedMigrationFiles[7]), 'utf8');
+const enterpriseEntitlementSql = readFileSync(resolve(migrationDirectory, expectedMigrationFiles[8]), 'utf8');
 
 describe('production schema migration', () => {
   it('matches the official production migration history without empty files', () => {
@@ -122,5 +124,11 @@ describe('production schema migration', () => {
     expect(scenarioNarrativeFixSql).toContain('v_assessment_id uuid');
     expect(scenarioNarrativeFixSql).toContain('entry.assessment_id = v_assessment_id');
     expect(scenarioNarrativeFixSql).not.toMatch(/entry\.assessment_id = assessment_id\b/);
+  });
+
+  it('allows an active Enterprise agreement to persist Runtime snapshots with highest entitlement priority', () => {
+    expect(enterpriseEntitlementSql).toContain("tier in ('free', 'professional', 'team', 'enterprise')");
+    expect(enterpriseEntitlementSql).toContain("case tier when 'enterprise' then 1 when 'team' then 2 when 'professional' then 3 else 4 end");
+    expect(enterpriseEntitlementSql).toContain('create or replace function public.persist_runtime_snapshot');
   });
 });

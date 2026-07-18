@@ -36,7 +36,7 @@ export default function PublicAssessmentPage() {
             <p className="mt-1 text-xs text-fg-muted">Sign in or create an account to run the assessment.</p>
           </div>
           <div className="mt-6 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
-            <Link href="/register" className="btn-primary group">Start Free Assessment<ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" /></Link>
+            <Link href="/register" className="btn-primary group">Start Quick Score<ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" /></Link>
             <Link href="/login" className="btn-ghost">Sign In</Link>
           </div>
         </div>
