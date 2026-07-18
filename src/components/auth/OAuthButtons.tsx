@@ -37,7 +37,7 @@ export default function OAuthButtons({ redirectTo = "/dashboard" }: OAuthButtons
 
   const handleOAuth = async () => {
     if (!configured) {
-      setError("Supabase not configured. Run: vercel env pull .env.local");
+      setError("Authentication is not configured for this environment.");
       return;
     }
     setLoading("google");

@@ -6,7 +6,11 @@ export async function GET(request: Request) {
   const context = await getRequestContext(request);
   if (!context) return apiError('UNAUTHORIZED', 'Authentication is required.', 401);
   if (!context.entitlement.canUseStrategy) return apiError('ENTITLEMENT_REQUIRED', 'Strategy scenarios require a Team subscription.', 403);
-  return Response.json({ scenarios: await context.repository.listScenarios(context.identity) });
+  try {
+    return Response.json({ scenarios: await context.repository.listScenarios(context.identity) });
+  } catch {
+    return apiError('SCENARIO_READ_FAILED', 'Strategy scenarios could not be loaded.', 500);
+  }
 }
 export async function POST(request: Request) {
   const context = await getRequestContext(request);
@@ -20,6 +24,10 @@ export async function POST(request: Request) {
     await context.repository.appendScenario(context.identity, scenario, interpretScenario({ current: assessment, scenario }));
     return Response.json(scenario, { status: 201 });
   } catch (error) {
-    return apiError('INVALID_SCENARIO', error instanceof Error ? error.message : 'Scenario is invalid.', 400);
+    const message = error instanceof Error ? error.message : 'Scenario is invalid.';
+    if (message.includes('DRA_STRATEGY_ENTITLEMENT_REQUIRED')) return apiError('ENTITLEMENT_REQUIRED', 'Strategy scenarios require a Team subscription.', 403);
+    if (message.includes('DRA_UNAUTHORIZED_ORGANIZATION')) return apiError('FORBIDDEN', 'The organization is not accessible.', 403);
+    if (message.includes('transaction failed')) return apiError('SCENARIO_PERSISTENCE_FAILED', 'The Scenario could not be persisted.', 500);
+    return apiError('INVALID_SCENARIO', message, 400);
   }
 }

@@ -65,15 +65,21 @@ export class SupabaseRuntimeRepository implements RuntimeRepository {
 
   async appendNarrative(identity: RuntimeIdentity, entries: NTEntry[]): Promise<void> {
     if (!entries.length) return;
-    const rows = entries.map((entry) => ({ id: entry.id, organization_id: identity.organizationId, assessment_id: entry.assessmentId, category: entry.category, title: entry.title, body: entry.body, rule_id: entry.ruleId, template_version: entry.templateVersion, created_by: entry.createdBy, created_at: entry.createdAt }));
-    const { error } = await createAdminClient().from('nt_entries').insert(rows);
-    fail(error, 'Narrative insert failed');
+    const { error } = await createAdminClient().rpc('append_nt_entries', {
+      p_user_id: identity.userId,
+      p_organization_id: identity.organizationId,
+      p_entries: entries,
+    });
+    fail(error, 'Narrative transaction failed');
   }
 
   async saveReport(identity: RuntimeIdentity, report: ReportSnapshot): Promise<void> {
-    const runtime = report.runtime;
-    const { error } = await createAdminClient().from('theossindex_reports').insert({ id: report.id, assessment_id: report.assessmentId, organization_id: identity.organizationId, report_status: report.status, runtime_snapshot: runtime, storage_path: report.storagePath, generation_error: report.error, template_version: report.templateVersion, formula_version: runtime.versions.formulaVersion, engine_version: runtime.versions.engineVersion, runtime_version: runtime.versions.runtimeVersion, status: report.status === 'ready' ? 'completed' : report.status === 'failed' ? 'failed' : 'submitted', created_by: identity.userId });
-    fail(error, 'Report snapshot insert failed');
+    const { error } = await createAdminClient().rpc('persist_report_snapshot', {
+      p_user_id: identity.userId,
+      p_organization_id: identity.organizationId,
+      p_report: report,
+    });
+    fail(error, 'Report transaction failed');
   }
 
   async findReport(identity: RuntimeIdentity, reportId: string): Promise<ReportSnapshot | null> {

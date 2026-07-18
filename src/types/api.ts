@@ -8,7 +8,11 @@ import type { TheOSSIndexOutput } from './theossindex';
 export interface CanvasAssessmentRequest { responses: RawIndicatorResponses; draft?: boolean }
 export type CanvasAssessmentResponse = RuntimeOutput;
 export type TheOSSIndexAssessmentRequest = CanonicalVariables;
-export type TheOSSIndexAssessmentResponse = TheOSSIndexOutput;
+export interface TheOSSIndexAssessmentResponse extends TheOSSIndexOutput {
+  assessmentId: string;
+  version: 'v1';
+  status: 'success';
+}
 export interface DashboardSnapshotResponse {
   current: RuntimeOutput | null;
   history: RuntimeOutput[];

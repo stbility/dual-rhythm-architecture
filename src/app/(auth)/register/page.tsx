@@ -14,25 +14,33 @@ export default function RegisterPage() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirmationSent, setConfirmationSent] = useState(false);
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError(null);
 
-    const supabase = createClient();
-    const { data, error } = await supabase.auth.signUp({ email, password });
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${window.location.origin}/auth/callback?redirect=/dashboard` } });
 
-    if (error) {
-      console.error("Register error:", error.message);
-      setError(error.message);
+      if (error) {
+        setError(error.message);
+        setLoading(false);
+        return;
+      }
+
+      if (data.session) {
+        router.push("/dashboard");
+        router.refresh();
+        return;
+      }
+      if (data.user) setConfirmationSent(true);
       setLoading(false);
-      return;
-    }
-
-    if (data.user) {
-      router.push("/dashboard");
-      router.refresh();
+    } catch (registerError) {
+      setError(registerError instanceof Error ? registerError.message : 'Registration is unavailable.');
+      setLoading(false);
     }
   };
 
@@ -61,7 +69,7 @@ export default function RegisterPage() {
             </div>
           )}
 
-          <form onSubmit={handleRegister} className="space-y-4">
+          {confirmationSent ? <div className="rounded-lg border border-risk-green/20 bg-risk-green/5 px-4 py-4 text-sm text-fg-muted">Check your email to confirm your account, then return to sign in.</div> : <form onSubmit={handleRegister} className="space-y-4">
             <div>
               <label className="mb-1.5 block text-xs font-medium text-fg-muted">Email</label>
               <div className="relative">
@@ -80,7 +88,7 @@ export default function RegisterPage() {
               {loading ? "Creating account..." : "Create Account"}
               {!loading && <ArrowRight className="h-4 w-4" />}
             </button>
-          </form>
+          </form>}
 
           <div className="my-6 flex items-center gap-3">
             <div className="h-px flex-1 bg-white/[0.06]" />

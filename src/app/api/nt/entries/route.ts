@@ -6,7 +6,11 @@ export async function GET(request: Request) {
   if (!context) return apiError('UNAUTHORIZED', 'Authentication is required.', 401);
   if (!context.entitlement.canUseNarrative) return apiError('ENTITLEMENT_REQUIRED', 'Narrative Thread requires a Team subscription.', 403);
   const assessmentId = new URL(request.url).searchParams.get('assessmentId') ?? undefined;
-  return Response.json({ entries: await context.repository.listNarrative(context.identity, assessmentId) });
+  try {
+    return Response.json({ entries: await context.repository.listNarrative(context.identity, assessmentId) });
+  } catch {
+    return apiError('NARRATIVE_READ_FAILED', 'Narrative entries could not be loaded.', 500);
+  }
 }
 export async function POST(request: Request) {
   const context = await getRequestContext(request);
@@ -20,6 +24,9 @@ export async function POST(request: Request) {
     await context.repository.appendNarrative(context.identity, [entry]);
     return Response.json(entry, { status: 201 });
   } catch (error) {
-    return apiError('INVALID_ENTRY', error instanceof Error ? error.message : 'Narrative entry is invalid.', 400);
+    const message = error instanceof Error ? error.message : 'Narrative entry is invalid.';
+    if (message.includes('DRA_UNAUTHORIZED_ORGANIZATION')) return apiError('FORBIDDEN', 'The organization is not accessible.', 403);
+    if (message.includes('transaction failed')) return apiError('NARRATIVE_PERSISTENCE_FAILED', 'The Narrative entry could not be persisted.', 500);
+    return apiError('INVALID_ENTRY', message, 400);
   }
 }

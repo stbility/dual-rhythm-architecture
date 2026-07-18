@@ -81,4 +81,13 @@ export class InMemoryRuntimeRepository implements RuntimeRepository {
   }
 }
 
-export const runtimeRepository = new InMemoryRuntimeRepository();
+const runtimeGlobal = globalThis as typeof globalThis & {
+  __draLocalRuntimeRepository?: InMemoryRuntimeRepository;
+};
+
+export const runtimeRepository = runtimeGlobal.__draLocalRuntimeRepository
+  ?? new InMemoryRuntimeRepository();
+
+if (process.env.NODE_ENV !== 'production') {
+  runtimeGlobal.__draLocalRuntimeRepository = runtimeRepository;
+}

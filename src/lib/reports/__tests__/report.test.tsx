@@ -10,7 +10,7 @@ describe('Executive PDF report', () => {
   it('renders a PDF from the exact Runtime snapshot', async () => {
     const identity = { userId: crypto.randomUUID(), organizationId: crypto.randomUUID() };
     const responses = Object.fromEntries(INDICATORS.map(({ id }) => [id, 3])) as RawIndicatorResponses;
-    const output = await executeCanvasRuntime(responses, { identity, repository: new InMemoryRuntimeRepository(), now: () => new Date('2026-07-14T00:00:00.000Z') });
+    const output = await executeCanvasRuntime(responses, { identity, repository: new InMemoryRuntimeRepository(), assessmentId: '00000000-0000-4000-8000-000000000033', now: () => new Date('2026-07-14T00:00:00.000Z') });
     const targetForLevel = (level: RawLikertValue): RawIndicatorResponses => Object.fromEntries(INDICATORS.map((indicator) => {
       if (indicator.dimension === 'a') return [indicator.id, Math.max(1, 6 - level) as RawLikertValue];
       return [indicator.id, indicator.direction === 'risk_negative' ? Math.max(1, 6 - level) : level];
@@ -34,6 +34,7 @@ describe('Executive PDF report', () => {
     if (process.env.WRITE_PDF_PREVIEW === 'true') {
       await mkdir('tmp/pdfs', { recursive: true });
       await writeFile('tmp/pdfs/theossindex-executive-report.pdf', pdf);
+      await writeFile('tmp/pdfs/theossindex-runtime-snapshot.json', JSON.stringify(output, null, 2));
     }
   }, 15_000);
 });

@@ -11,6 +11,8 @@ import { POST as postCheckout } from '../billing/checkout/route';
 import { POST as postStripeWebhook } from '../webhooks/stripe/route';
 import { evaluateReadiness } from '@/lib/api/readiness';
 import { getInjectedTestIdentity, isLocalTestIdentityEnabled } from '@/lib/api/identity';
+import { updateSession } from '@/lib/supabase/middleware';
+import { NextRequest } from 'next/server';
 
 const headers = {
   'content-type': 'application/json',
@@ -29,6 +31,23 @@ describe('API boundaries', () => {
   it('TheOSSIndex endpoint accepts only four canonical variables', async () => {
     const response = await postIndex(new Request('http://localhost/api/theossindex/assessment', { method: 'POST', headers, body: JSON.stringify({ er: 50, pr: 50, ri: 50, a: 50, responses: {} }) }));
     expect(response.status).toBe(400);
+  });
+
+  it('returns the canonical v1 assessment response envelope without changing the engine output', async () => {
+    const response = await postIndex(new Request('http://localhost/api/theossindex/assessment', { method: 'POST', headers, body: JSON.stringify({ er: 50, pr: 50, ri: 50, a: 50 }) }));
+    const body = await response.json();
+    expect(response.status).toBe(200);
+    expect(body).toMatchObject({ version: 'v1', status: 'success', er: 50, pr: 50, ri: 50, a: 50, theossindex: 33 });
+    expect(body.assessmentId).toMatch(/^[0-9a-f-]{36}$/);
+    expect(body.formulaVersion).toBe('1.0.0');
+  });
+
+  it('returns the standard error contract for malformed JSON', async () => {
+    const response = await postIndex(new Request('http://localhost/api/theossindex/assessment', { method: 'POST', headers, body: '{' }));
+    const body = await response.json();
+    expect(response.status).toBe(400);
+    expect(body).toMatchObject({ status: 'error', code: 'INVALID_JSON' });
+    expect(Date.parse(body.timestamp)).not.toBeNaN();
   });
 
   it('Canvas endpoint accepts exactly 20 raw responses and returns versioned runtime output', async () => {
@@ -96,6 +115,16 @@ describe('API boundaries', () => {
     process.env.DRA_ALLOW_TEST_IDENTITY = 'true';
     expect(isLocalTestIdentityEnabled('dualrhythmsystems.com')).toBe(false);
     expect(getInjectedTestIdentity(new Request('https://dualrhythmsystems.com/api/canvas/assessment'))).toBeNull();
+    process.env.DRA_ALLOW_TEST_IDENTITY = previous;
+  });
+
+  it('allows the explicit local test identity through middleware only on localhost', async () => {
+    const previous = process.env.DRA_ALLOW_TEST_IDENTITY;
+    process.env.DRA_ALLOW_TEST_IDENTITY = 'true';
+    const local = await updateSession(new NextRequest('http://localhost:3000/dashboard/analytics'));
+    const deployed = await updateSession(new NextRequest('https://dualrhythmsystems.com/dashboard/analytics'));
+    expect(local.headers.get('location')).toBeNull();
+    expect(deployed.headers.get('location')).toContain('/login');
     process.env.DRA_ALLOW_TEST_IDENTITY = previous;
   });
 });

@@ -16,8 +16,11 @@ const styles = StyleSheet.create({
   metric: { backgroundColor: '#151e2b', borderColor: '#263447', borderRadius: 5, borderWidth: 1, padding: 10, width: '31%' },
   metricLabel: { color: '#9aa8b8', fontSize: 7, letterSpacing: 0.6, marginBottom: 4, textTransform: 'uppercase' },
   metricValue: { fontFamily: 'Helvetica-Bold', fontSize: 15 },
-  module: { backgroundColor: '#111925', borderColor: '#263447', borderRadius: 4, borderWidth: 1, marginBottom: 6, padding: 7 },
+  moduleGrid: { display: 'flex', flexDirection: 'row', flexWrap: 'wrap', gap: 5, marginBottom: 5 },
+  module: { backgroundColor: '#111925', borderColor: '#263447', borderRadius: 4, borderWidth: 1, padding: 5, width: '49%' },
   moduleTitle: { color: '#66d9c7', fontFamily: 'Helvetica-Bold', fontSize: 8, marginBottom: 3 },
+  moduleDefinition: { color: '#d5dde7', fontSize: 6.4, lineHeight: 1.25, marginBottom: 2 },
+  moduleSignals: { color: '#8fa0b3', fontSize: 5.8, lineHeight: 1.2, marginBottom: 2 },
   small: { color: '#aeb9c7', fontSize: 7, lineHeight: 1.35 },
   item: { backgroundColor: '#111925', borderLeftColor: '#66d9c7', borderLeftWidth: 2, marginBottom: 7, padding: 9 },
   itemTitle: { fontFamily: 'Helvetica-Bold', fontSize: 9, marginBottom: 3 },
@@ -61,8 +64,9 @@ export function ExecutiveReport({ runtime, onRender }: ExecutiveReportProps) {
 
     <ReportPage runtime={runtime} layer="Layer 2">
       <Text style={styles.eyebrow}>Layer 2 - Mapping</Text><Text style={styles.title}>Dual-Rhythm Architecture™ Canvas™</Text><Text style={styles.subtitle}>9 Rhythm Modules - 20 canonical indicators - Canvas Contract {runtime.canvas.canvasVersion}</Text>
-      {runtime.canvas.modules.map((module) => <View key={module.id} style={styles.module} wrap={false}><Text style={styles.moduleTitle}>{module.label}</Text><Text style={styles.small}>{module.indicatorIds.map((id) => `${indicatorById.get(id)?.label ?? id} [raw ${runtime.measurement.raw[id]}, normalized ${runtime.measurement.normalized[id]}]`).join(' | ')}</Text></View>)}
-      <Text style={styles.body}>Canvas performs mapping only. It does not calculate or score a second time.</Text>
+      <Text style={styles.body}>It is not a productivity tool. It is a system for designing organizational rhythm. Definitions and observable signals guide evidence collection; they do not calculate or certify the organization.</Text>
+      <View style={styles.moduleGrid}>{runtime.canvas.modules.map((module) => <View key={module.id} style={styles.module} wrap={false}><Text style={styles.moduleTitle}>{module.label}</Text><Text style={styles.moduleDefinition}>{module.definition}</Text><Text style={styles.moduleSignals}>Observable signals: {module.observableSignals.join('; ')}</Text><Text style={styles.small}>{module.indicatorIds.map((id) => `${indicatorById.get(id)?.label ?? id} [raw ${runtime.measurement.raw[id]}, normalized ${runtime.measurement.normalized[id]}]`).join(' | ')}</Text></View>)}</View>
+      <Text style={styles.body}>Canvas performs mapping only. It does not calculate module scores or score a second time. Guidance version {runtime.canvas.guidanceVersion}.</Text>
     </ReportPage>
 
     <ReportPage runtime={runtime} layer="Layer 3">

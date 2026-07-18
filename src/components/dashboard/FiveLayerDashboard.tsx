@@ -67,10 +67,13 @@ export function FiveLayerDashboard({ dashboard }: { dashboard: DashboardSnapshot
     </Layer>
 
     <Layer number={2} icon={GitBranch} title="Dual-Rhythm Architecture™ Canvas™" description="Nine rhythm modules map all 20 measurement indicators. Mapping creates structure; it never scores a second time.">
-      <div className="mb-4 flex flex-wrap gap-2 text-xs"><Badge variant="outline">9 Rhythm Modules</Badge><Badge variant="outline">20 Canonical Indicators</Badge><Badge variant="outline">Mapping Contract {output.canvas.canvasVersion}</Badge></div>
+      <div className="mb-4 rounded-xl border border-orange-300/20 bg-orange-300/5 p-4"><p className="font-medium">It is not a productivity tool. It is a system for designing organizational rhythm.</p><p className="mt-1 text-xs text-muted-foreground">Definitions and observable signals provide evidence prompts only. They do not create module scores, change the 20 responses, or recalculate The OSS Index™.</p></div>
+      <div className="mb-4 flex flex-wrap gap-2 text-xs"><Badge variant="outline">9 Rhythm Modules</Badge><Badge variant="outline">20 Canonical Indicators</Badge><Badge variant="outline">Mapping Contract {output.canvas.canvasVersion}</Badge><Badge variant="outline">Guidance {output.canvas.guidanceVersion}</Badge></div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {output.canvas.modules.map((module) => <article key={module.id} className="rounded-xl border border-white/10 bg-black/10 p-4">
           <div className="flex items-start justify-between gap-3"><p className="font-medium">{module.label}</p><span className="rounded-full bg-primary/10 px-2 py-1 text-[10px] font-semibold text-primary">{module.indicatorIds.length}</span></div>
+          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{module.definition}</p>
+          <div className="mt-3 rounded-lg border border-white/[0.06] bg-white/[0.02] p-3"><p className="text-[10px] font-semibold uppercase tracking-wider text-primary">Observable signals</p><ul className="mt-2 list-disc space-y-1 pl-4 text-[11px] text-muted-foreground">{module.observableSignals.map((signal) => <li key={signal}>{signal}</li>)}</ul></div>
           <ul className="mt-3 space-y-2">{module.indicatorIds.map((indicatorId) => {
             const indicator = indicatorById.get(indicatorId as IndicatorId);
             return <li key={indicatorId} className="rounded-lg border border-white/[0.06] bg-white/[0.02] p-2.5">
