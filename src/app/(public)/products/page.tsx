@@ -2,10 +2,10 @@ import Link from "next/link";
 import { Check, ArrowRight, Zap, Building2, Rocket, Crown } from "lucide-react";
 
 const products = [
-  { name: "Starter", icon: Zap, tagline: "Begin your stability journey", price: "Free", features: ["The OSS Index Assessment", "Basic Dashboard", "The OSS Index Score", "1 user", "Risk Zone classification"] },
-  { name: "Professional", icon: Rocket, tagline: "For individual executives", price: "$55/mo", features: ["Everything in Starter", "Four-dimension Radar Chart", "PDF Report generation", "Narrative Thread", "Rhythm Strategy Curve", "Executive Summary"] },
-  { name: "Team", icon: Building2, tagline: "For leadership teams", price: "$299/mo", features: ["Everything in Professional", "Historical Trend analysis", "Industry Benchmark", "Multi-user collaboration", "API Access", "Board Dashboard"] },
-  { name: "Enterprise", icon: Crown, tagline: "For organizations", price: "Custom", features: ["Everything in Team", "ORG Stability Certification", "Dedicated support", "Custom integrations", "SLA guarantee", "Governance Review"] },
+  { name: "Free Assessment", icon: Zap, tagline: "Begin your stability journey", price: "$0", features: ["One 20-indicator assessment", "Simplified The OSS Index result", "No PDF", "No history"] },
+  { name: "Professional Report", icon: Rocket, tagline: "A complete point-in-time report", price: "$55 once", features: ["One complete assessment", "Full five-layer Dashboard", "Private PDF report", "Email delivery"] },
+  { name: "Team Subscription", icon: Building2, tagline: "Continuous rhythm governance", price: "$299/mo", features: ["Unlimited assessments", "History and trends", "Strategy scenarios", "Narrative Thread", "PDF reports"] },
+  { name: "Enterprise", icon: Crown, tagline: "Contact Sales", price: "Custom", features: ["Enterprise discovery", "Availability by agreement", "SSO not in MVP", "Certification not in MVP", "Private deployment not in MVP"] },
 ];
 
 export default function ProductsPage() {
@@ -36,7 +36,7 @@ export default function ProductsPage() {
                     </li>
                   ))}
                 </ul>
-                <Link href="/dashboard/subscription" className="btn-primary mt-6 w-full">Subscribe<ArrowRight className="h-4 w-4" /></Link>
+                <Link href="/pricing" className="btn-primary mt-6 w-full">View pricing<ArrowRight className="h-4 w-4" /></Link>
               </div>
             );
           })}

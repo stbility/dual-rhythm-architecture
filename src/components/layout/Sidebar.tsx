@@ -29,7 +29,15 @@ export default function Sidebar() {
   const pathname = usePathname();
 
   return (
-    <aside className="fixed left-0 top-16 z-40 h-[calc(100vh-4rem)] w-64 border-r border-white/[0.06] bg-bg-surface/50 backdrop-blur-xl">
+    <>
+    <nav aria-label="Dashboard mobile navigation" className="fixed inset-x-0 top-16 z-40 overflow-x-auto border-b border-white/[0.06] bg-bg/95 px-3 py-2 backdrop-blur-xl md:hidden">
+      <div className="flex min-w-max gap-1">{menuItems.map((item) => {
+        const Icon = item.icon;
+        const isActive = pathname === item.href || (item.href !== '/dashboard' && pathname.startsWith(item.href));
+        return <Link key={item.href} href={item.href} className={cn('flex items-center gap-2 rounded-lg px-3 py-2 text-xs text-fg-muted', isActive && 'bg-primary/10 text-primary')}><Icon className="size-4"/><span>{item.label}</span></Link>;
+      })}</div>
+    </nav>
+    <aside className="fixed left-0 top-16 z-40 hidden h-[calc(100vh-4rem)] w-64 border-r border-white/[0.06] bg-bg-surface/50 backdrop-blur-xl md:block">
       <div className="flex h-full flex-col overflow-y-auto px-3 py-6">
         <div className="mb-6 px-3">
           <p className="text-xs font-semibold uppercase tracking-wider text-fg-subtle">
@@ -67,14 +75,12 @@ export default function Sidebar() {
           <p className="mt-1 text-xs text-fg-subtle">
             Structural Coherence Under Acceleration
           </p>
-          <div className="mt-3 flex items-center gap-2">
-            <div className="h-1.5 flex-1 rounded-full bg-white/[0.06]">
-              <div className="h-full w-1/3 rounded-full bg-risk-green" />
-            </div>
-            <span className="text-xs font-medium text-fg-muted">Free</span>
-          </div>
+          <p className="mt-3 text-xs font-medium text-fg-muted">
+            Five-layer Runtime
+          </p>
         </div>
       </div>
     </aside>
+    </>
   );
 }

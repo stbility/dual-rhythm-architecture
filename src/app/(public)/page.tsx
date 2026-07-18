@@ -12,7 +12,7 @@ export default function LandingPage() {
           <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-4 py-1.5">
             <span className="flex h-2 w-2 rounded-full bg-risk-green animate-pulse" />
             <span className="text-xs font-medium text-primary">
-              Production v1.0.0 — Deployment Ready
+              Production MVP — TheOSSIndex namespace
             </span>
           </div>
 
@@ -147,7 +147,7 @@ export default function LandingPage() {
           </div>
           <div className="flex items-center gap-2 text-fg-subtle">
             <Shield className="h-4 w-4" />
-            <span className="text-xs">ORG™ Stability Certification™</span>
+            <span className="text-xs">Five-layer organizational stability system</span>
           </div>
           <div className="flex items-center gap-2 text-fg-subtle">
             <TrendingUp className="h-4 w-4" />

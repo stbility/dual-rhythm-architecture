@@ -1,11 +1,5 @@
-import ComingSoon from "@/components/ComingSoon";
+import { PortalButton } from '@/components/billing/BillingAction';
 
 export default function BillingPage() {
-  return (
-    <ComingSoon
-      title="Billing"
-      description="Manage your Stripe billing, invoices, and payment methods."
-      features={["Payment methods", "Invoice history", "Subscription management", "Usage tracking", "Tax documents"]}
-    />
-  );
+  return <div className="glass-panel p-8"><h1 className="text-2xl font-bold">Billing</h1><p className="mt-2 text-sm text-fg-muted">Invoices, payment methods, and Team cancellation are managed securely in Stripe.</p><div className="mt-6"><PortalButton /></div></div>;
 }

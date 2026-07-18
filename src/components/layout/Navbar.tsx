@@ -160,6 +160,8 @@ export default function Navbar() {
 
         {/* Mobile toggle */}
         <button
+          aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          aria-expanded={mobileOpen}
           onClick={() => setMobileOpen(!mobileOpen)}
           className="rounded-lg p-2 text-fg-muted md:hidden"
         >

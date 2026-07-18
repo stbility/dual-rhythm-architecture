@@ -1,104 +1,63 @@
-// ============================================================
-// [Governance Layer] — Trend analysis
-// Decision rules, NOT calculation.
-// Inherited from: skills/dra-canonical/SKILL.md Section VIII
-// ============================================================
+import type { Alert, TrendResult } from '@/types';
 
-import type { HistoryRecord, TrendResult, Alert } from '@/types';
-import { TREND_THRESHOLDS } from '@/types';
+const TREND_THRESHOLDS = {
+  absoluteGovernanceReview: 8,
+  yellowRelativePercent: 8,
+  redRelativePercent: 15,
+} as const;
 
-/**
- * Trend Engine:
- * Tracks delta The OSS Index / delta Time.
- * > 8%  -> Yellow Alert
- * > 15% -> Red Alert
- */
-export function analyzeTrend(
-  currentScore: number,
-  previousScore: number,
-  period: string
-): TrendResult {
-  if (previousScore === 0) {
-    return {
-      delta: 0,
-      direction: 'stable',
-      alertLevel: null,
-      previousScore: 0,
-      currentScore,
-      period,
-    };
+export function analyzeTrend(currentScore: number, previousScore: number, period: string): TrendResult {
+  if (![currentScore, previousScore].every((value) => Number.isFinite(value) && value >= 0 && value <= 100)) {
+    throw new RangeError('Trend scores must be finite numbers between 0 and 100.');
   }
-
-  const delta = ((currentScore - previousScore) / previousScore) * 100;
-  const absDelta = Math.abs(delta);
-
-  let direction: TrendResult['direction'];
-  if (delta > 0.5) direction = 'improving';
-  else if (delta < -0.5) direction = 'declining';
-  else direction = 'stable';
-
-  let alertLevel: TrendResult['alertLevel'] = null;
-  if (absDelta > TREND_THRESHOLDS.RED) {
-    alertLevel = 'red';
-  } else if (absDelta > TREND_THRESHOLDS.YELLOW) {
-    alertLevel = 'yellow';
-  }
+  const absoluteDelta = currentScore - previousScore;
+  const relativeDeltaPercent = previousScore === 0
+    ? null
+    : (absoluteDelta / previousScore) * 100;
+  const declinePoints = previousScore - currentScore;
+  const relativeDecline = relativeDeltaPercent === null ? 0 : -relativeDeltaPercent;
 
   return {
-    delta: Math.round(delta * 100) / 100,
-    direction,
-    alertLevel,
+    absoluteDelta,
+    relativeDeltaPercent,
+    direction: absoluteDelta > 0 ? 'improving' : absoluteDelta < 0 ? 'declining' : 'stable',
+    governanceReview: declinePoints > TREND_THRESHOLDS.absoluteGovernanceReview,
+    alertLevel: relativeDecline > TREND_THRESHOLDS.redRelativePercent
+      ? 'red'
+      : relativeDecline > TREND_THRESHOLDS.yellowRelativePercent
+        ? 'yellow'
+        : null,
     previousScore,
     currentScore,
     period,
   };
 }
 
-/**
- * Generates alerts from a trend result.
- * Declining trends trigger alerts; improving trends do not.
- */
 export function trendToAlerts(trend: TrendResult): Alert[] {
+  if (trend.direction !== 'declining') return [];
   const alerts: Alert[] = [];
-
-  if (trend.direction === 'declining') {
-    if (trend.alertLevel === 'red') {
-      alerts.push({
-        type: 'trend_red',
-        level: 'red',
-        message: `Mandatory structural intervention. The OSS Index declined ${Math.abs(trend.delta)}% (${trend.period}). Freeze expansion. Deploy governance override. Initiate Stabilization Cycle.`,
-        details: { ...trend },
-      });
-    } else if (trend.alertLevel === 'yellow') {
-      alerts.push({
-        type: 'trend_yellow',
-        level: 'yellow',
-        message: `Escalate to board attention. The OSS Index declined ${Math.abs(trend.delta)}% (${trend.period}). Initiate diagnostic review of pressure sources and recovery bottlenecks.`,
-        details: { ...trend },
-      });
-    }
+  if (trend.governanceReview) {
+    alerts.push({
+      type: 'rhythm_governance_review',
+      level: 'yellow',
+      message: 'Rhythm Governance Review required: The OSS Index declined by more than 8 absolute points.',
+      details: { ...trend },
+    });
   }
-
-  return alerts;
-}
-
-/**
- * Analyzes trend across multiple historical records.
- * Compares the most recent record with the previous one.
- */
-export function analyzeHistoryTrend(history: HistoryRecord[]): TrendResult | null {
-  if (history.length < 2) return null;
-
-  const sorted = [...history].sort(
-    (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
-  );
-
-  const current = sorted[0];
-  const previous = sorted[1];
-
-  return analyzeTrend(
-    current.theossindex,
-    previous.theossindex,
-    `${previous.timestamp} -> ${current.timestamp}`
-  );
+  if (trend.alertLevel === 'red') {
+    alerts.push({
+      type: 'relative_decline_red',
+      level: 'red',
+      message: 'Red Alert: relative The OSS Index decline exceeded 15%.',
+      details: { ...trend },
+    });
+  } else if (trend.alertLevel === 'yellow') {
+    alerts.push({
+      type: 'relative_decline_yellow',
+      level: 'yellow',
+      message: 'Yellow Alert: relative The OSS Index decline exceeded 8%.',
+      details: { ...trend },
+    });
+  }
+  return alerts.sort((a, b) => (a.level === 'red' ? -1 : 1) - (b.level === 'red' ? -1 : 1));
 }

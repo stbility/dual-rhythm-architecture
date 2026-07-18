@@ -1,20 +1,26 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { isOfficialSupabaseUrl } from './config';
+import { isLocalTestIdentityEnabled } from '@/lib/api/identity';
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
 
+  if (isLocalTestIdentityEnabled(request.nextUrl.host)) return supabaseResponse;
+
   const supabaseUrl =
     process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
   const supabaseKey =
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY;
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    process.env.SUPABASE_PUBLISHABLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+    process.env.SUPABASE_ANON_KEY;
 
   // If Supabase env vars are not configured, skip auth check entirely
-  if (!supabaseUrl || !supabaseKey || supabaseUrl.includes("127.0.0.1") || supabaseKey === "placeholder_anon_key") {
+  if (!isOfficialSupabaseUrl(supabaseUrl) || !supabaseKey || supabaseKey === "placeholder_anon_key") {
     const { pathname } = request.nextUrl;
-    const isDashboardPage = pathname.startsWith("/dashboard");
-    // Redirect dashboard attempts to login page
-    if (isDashboardPage) {
+    const isProtectedPage = pathname.startsWith("/dashboard") || pathname.startsWith('/update-password');
+    if (isProtectedPage) {
       const url = request.nextUrl.clone();
       url.pathname = "/login";
       url.searchParams.set("redirect", pathname);
@@ -40,13 +46,13 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  // Gracefully handle getUser() failures — treat as unauthenticated
-  let user = null;
+  // Verify the access token before using it to protect application routes.
+  let authenticated = false;
   try {
-    const result = await supabase.auth.getUser();
-    user = result.data.user;
+    const result = await supabase.auth.getClaims();
+    authenticated = Boolean(result.data?.claims?.sub);
   } catch {
-    // Supabase unreachable — continue without user
+    // Supabase unreachable or invalid token — continue without identity.
   }
 
   const { pathname } = request.nextUrl;
@@ -54,16 +60,16 @@ export async function updateSession(request: NextRequest) {
     pathname.startsWith("/login") ||
     pathname.startsWith("/register") ||
     pathname.startsWith("/forgot-password");
-  const isDashboardPage = pathname.startsWith("/dashboard");
+  const isProtectedPage = pathname.startsWith("/dashboard") || pathname.startsWith('/update-password');
 
-  if (!user && isDashboardPage) {
+  if (!authenticated && isProtectedPage) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.searchParams.set("redirect", pathname);
     return NextResponse.redirect(url);
   }
 
-  if (user && isAuthPage) {
+  if (authenticated && isAuthPage) {
     const url = request.nextUrl.clone();
     url.pathname = "/dashboard";
     url.searchParams.delete("redirect");

@@ -6,11 +6,12 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Activity, Mail, Lock, ArrowRight, Home } from "lucide-react";
 import OAuthButtons from "@/components/auth/OAuthButtons";
+import { safeInternalRedirect } from '@/lib/auth/redirect';
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectTo = searchParams.get("redirect") || "/dashboard";
+  const redirectTo = safeInternalRedirect(searchParams.get('redirect'));
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -22,19 +23,23 @@ function LoginForm() {
     setLoading(true);
     setError(null);
 
-    const supabase = createClient();
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
 
-    if (error) {
-      console.error("Login error:", error.message);
-      setError(error.message);
+      if (error) {
+        setError(error.message);
+        setLoading(false);
+        return;
+      }
+
+      if (data.user) {
+        router.push(redirectTo);
+        router.refresh();
+      }
+    } catch (loginError) {
+      setError(loginError instanceof Error ? loginError.message : 'Authentication is unavailable.');
       setLoading(false);
-      return;
-    }
-
-    if (data.user) {
-      router.push(redirectTo);
-      router.refresh();
     }
   };
 

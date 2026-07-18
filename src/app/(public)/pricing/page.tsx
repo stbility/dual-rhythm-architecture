@@ -1,76 +1,14 @@
-import Link from "next/link";
-import { Check, X } from "lucide-react";
+import Link from 'next/link';
+import { Check } from 'lucide-react';
+import { CheckoutButton } from '@/components/billing/BillingAction';
 
 const tiers = [
-  { name: "Free", price: "EUR 0", period: "forever", highlight: false },
-  { name: "Professional", price: "$55", period: "/mo", highlight: true },
-  { name: "Team", price: "$299", period: "/mo", highlight: false },
-  { name: "Enterprise", price: "Custom", period: "", highlight: false },
-];
-
-const features = [
-  { name: "Assessment", values: [true, true, true, true] },
-  { name: "Dashboard", values: ["Basic", true, true, true] },
-  { name: "The OSS Index", values: [true, true, true, true] },
-  { name: "Radar Chart", values: [false, true, true, true] },
-  { name: "PDF Report", values: [false, true, true, true] },
-  { name: "History", values: [false, false, true, true] },
-  { name: "Benchmark", values: [false, false, true, true] },
-  { name: "Narrative Thread", values: [false, true, true, true] },
-  { name: "Strategy Curve", values: [false, true, true, true] },
-  { name: "Multi-user", values: [false, false, true, true] },
-  { name: "API", values: [false, false, true, true] },
-  { name: "Certification", values: [false, false, false, true] },
+  { name: 'Free Assessment', price: '$0', period: 'one assessment', features: ['20-indicator assessment', 'Simplified result', 'No PDF or history'], action: 'free' as const },
+  { name: 'Professional Report', price: '$55', period: 'one-time', features: ['One complete assessment', 'Full Dashboard', 'PDF and email delivery'], action: 'professional' as const },
+  { name: 'Team Subscription', price: '$299', period: '/ month', features: ['Unlimited assessments', 'History and five-layer system', 'Strategy, Narrative, and PDF'], action: 'team' as const },
+  { name: 'Enterprise', price: 'Contact Sales', period: '', features: ['Enterprise discovery', 'MVP availability by agreement', 'No SSO, certification, or private deployment in MVP'], action: 'enterprise' as const },
 ];
 
 export default function PricingPage() {
-  return (
-    <div className="relative overflow-hidden">
-      <div className="absolute inset-0 bg-primary-glow" />
-      <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="text-center">
-          <h1 className="text-3xl font-bold text-fg sm:text-4xl">Pricing</h1>
-          <p className="mt-3 text-sm text-fg-muted">Transparent pricing for every stage of your organizational stability journey.</p>
-        </div>
-        <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {tiers.map((tier) => (
-            <div key={tier.name} className={`glass-card p-6 ${tier.highlight ? "border-primary/30" : ""}`}>
-              {tier.highlight && <div className="mb-3 inline-flex rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">Popular</div>}
-              <h3 className="text-lg font-bold text-fg">{tier.name}</h3>
-              <div className="mt-2 flex items-baseline gap-1">
-                <span className="text-3xl font-bold text-fg">{tier.price}</span>
-                <span className="text-xs text-fg-subtle">{tier.period}</span>
-              </div>
-              <Link href="/register" className="btn-primary mt-6 w-full">Get Started</Link>
-            </div>
-          ))}
-        </div>
-        <div className="mt-12">
-          <h2 className="mb-4 text-center text-sm font-semibold uppercase tracking-wider text-fg-subtle">Feature Comparison</h2>
-          <div className="glass-panel overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-white/[0.06]">
-                  <th className="px-4 py-3 text-left text-xs font-medium text-fg-subtle">Feature</th>
-                  {tiers.map((t) => <th key={t.name} className="px-4 py-3 text-center text-xs font-medium text-fg">{t.name}</th>)}
-                </tr>
-              </thead>
-              <tbody>
-                {features.map((f) => (
-                  <tr key={f.name} className="border-b border-white/[0.04]">
-                    <td className="px-4 py-3 text-xs text-fg-muted">{f.name}</td>
-                    {f.values.map((v, i) => (
-                      <td key={i} className="px-4 py-3 text-center">
-                        {v === true ? <Check className="mx-auto h-4 w-4 text-risk-green" /> : v === false ? <X className="mx-auto h-4 w-4 text-fg-subtle opacity-30" /> : <span className="text-xs text-fg-muted">{v}</span>}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+  return <div className="relative overflow-hidden"><div className="absolute inset-0 bg-primary-glow" /><div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8"><div className="text-center"><h1 className="text-3xl font-bold text-fg sm:text-4xl">Choose your operating cadence</h1><p className="mt-3 text-sm text-fg-muted">Server-enforced access. Stripe handles payment details securely.</p></div><div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{tiers.map((tier) => <div key={tier.name} className={`glass-card flex flex-col p-6 ${tier.action === 'professional' ? 'border-primary/30' : ''}`}><h2 className="text-lg font-bold text-fg">{tier.name}</h2><div className="mt-2 flex items-baseline gap-1"><span className="text-3xl font-bold text-fg">{tier.price}</span><span className="text-xs text-fg-subtle">{tier.period}</span></div><ul className="my-6 flex-1 space-y-2">{tier.features.map((feature) => <li key={feature} className="flex gap-2 text-xs text-fg-muted"><Check className="h-4 w-4 shrink-0 text-risk-green" />{feature}</li>)}</ul>{tier.action === 'free' ? <Link href="/register" className="btn-primary w-full">Start free</Link> : tier.action === 'enterprise' ? <a href="mailto:sales@mail.dualrhythmsystems.com" className="btn-ghost w-full">Contact Sales</a> : <CheckoutButton plan={tier.action}>{tier.action === 'professional' ? 'Buy report' : 'Start subscription'}</CheckoutButton>}</div>)}</div></div></div>;
 }

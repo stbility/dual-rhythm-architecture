@@ -1,22 +1,20 @@
 import { createBrowserClient } from "@supabase/ssr";
+import { isOfficialSupabaseUrl } from './config';
 
-// Vercel Supabase integration uses: SUPABASE_URL, SUPABASE_ANON_KEY
-// Next.js browser requires: NEXT_PUBLIC_ prefix
-// Check both patterns for compatibility
-const supabaseUrl =
-  process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
-const supabaseAnonKey =
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY;
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const supabasePublicKey =
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 export function isSupabaseConfigured(): boolean {
-  return !!(supabaseUrl && supabaseAnonKey && supabaseUrl.startsWith("https://"));
+  return isOfficialSupabaseUrl(supabaseUrl) && Boolean(supabasePublicKey);
 }
 
 export function createClient() {
   if (!isSupabaseConfigured()) {
     throw new Error(
-      "Supabase is not configured. Set SUPABASE_URL and SUPABASE_ANON_KEY in .env.local or run: vercel env pull .env.local"
+      "Supabase is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY."
     );
   }
-  return createBrowserClient(supabaseUrl!, supabaseAnonKey!);
+  return createBrowserClient(supabaseUrl!, supabasePublicKey!);
 }
