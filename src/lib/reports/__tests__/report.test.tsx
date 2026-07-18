@@ -4,7 +4,7 @@ import { INDICATORS, type RawIndicatorResponses, type RawLikertValue } from '@/t
 import { interpretScenario } from '@/lib/agent/interpretation';
 import { executeCanvasRuntime, InMemoryRuntimeRepository } from '@/lib/runtime';
 import { createScenario } from '@/lib/strategy';
-import { renderExecutiveReport } from '..';
+import { pendingReport, renderExecutiveReport } from '..';
 
 describe('Executive PDF report', () => {
   it('renders a PDF from the exact Runtime snapshot', async () => {
@@ -36,5 +36,28 @@ describe('Executive PDF report', () => {
       await writeFile('tmp/pdfs/theossindex-executive-report.pdf', pdf);
       await writeFile('tmp/pdfs/theossindex-runtime-snapshot.json', JSON.stringify(output, null, 2));
     }
+  }, 15_000);
+
+  it('keeps one five-layer snapshot while selecting product-specific report delivery', async () => {
+    const identity = { userId: crypto.randomUUID(), organizationId: crypto.randomUUID() };
+    const responses = Object.fromEntries(INDICATORS.map(({ id }) => [id, 3])) as RawIndicatorResponses;
+    const output = await executeCanvasRuntime(responses, {
+      identity,
+      repository: new InMemoryRuntimeRepository(),
+      assessmentId: '00000000-0000-4000-8000-000000000299',
+      now: () => new Date('2026-07-14T00:00:00.000Z'),
+    });
+
+    const ceoSnapshot = structuredClone(output);
+    ceoSnapshot.strategy = null;
+    const ceoPdf = await renderExecutiveReport(ceoSnapshot, 'ceo-diagnostic');
+    const enterprisePdf = await renderExecutiveReport(output, 'enterprise-board');
+
+    expect(ceoPdf.subarray(0, 5).toString()).toBe('%PDF-');
+    expect(enterprisePdf.subarray(0, 5).toString()).toBe('%PDF-');
+    expect(pendingReport(output, 'ceo-diagnostic').templateVersion).toBe('ceo-diagnostic-1.0.0');
+    expect(pendingReport(output, 'quarterly-track').templateVersion).toBe('quarterly-track-1.0.0');
+    expect(pendingReport(output, 'enterprise-board').templateVersion).toBe('enterprise-board-1.0.0');
+    expect(output.index.theossindex).toBe(33);
   }, 15_000);
 });

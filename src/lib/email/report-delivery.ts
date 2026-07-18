@@ -2,7 +2,7 @@ import { Resend } from 'resend';
 
 type DeliveryStatus = 'delivered' | 'missing-configuration' | 'failed';
 
-export async function deliverReport(input: { to: string; assessmentId: string; pdf: Buffer }): Promise<{ delivered: boolean; status: DeliveryStatus; error?: string }> {
+export async function deliverReport(input: { to: string; assessmentId: string; pdf: Buffer; reportTitle?: string; filenameSlug?: string }): Promise<{ delivered: boolean; status: DeliveryStatus; error?: string }> {
   const key = process.env.RESEND_API_KEY;
   if (!key) return { delivered: false, status: 'missing-configuration', error: 'RESEND_API_KEY is missing.' };
   const from = process.env.REPORT_EMAIL_FROM;
@@ -12,9 +12,9 @@ export async function deliverReport(input: { to: string; assessmentId: string; p
       {
         from,
         to: input.to,
-        subject: 'Your The OSS Index™ Executive Report',
-        html: `<p>Your The OSS Index™ assessment is complete.</p><p>Assessment ID: <strong>${input.assessmentId}</strong></p><p>The attached PDF was generated from the same immutable Runtime snapshot shown in your Dashboard.</p>`,
-        attachments: [{ filename: `theossindex-${input.assessmentId}.pdf`, content: input.pdf }],
+        subject: `Your The OSS Index™ ${input.reportTitle ?? 'Executive Report'}`,
+        html: `<p>Your The OSS Index™ ${input.reportTitle ?? 'report'} is complete.</p><p>Assessment ID: <strong>${input.assessmentId}</strong></p><p>The attached PDF was generated from the same immutable Runtime snapshot shown in your Dashboard.</p>`,
+        attachments: [{ filename: `theossindex-${input.filenameSlug ?? 'report'}-${input.assessmentId}.pdf`, content: input.pdf }],
       },
       { headers: { 'Idempotency-Key': `theossindex-report-${input.assessmentId}` } },
     );

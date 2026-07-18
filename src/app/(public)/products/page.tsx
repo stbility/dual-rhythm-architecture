@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { Check, ArrowRight, Zap, Building2, Rocket, Crown } from "lucide-react";
+import { Check, Zap, Building2, Rocket, Crown } from "lucide-react";
+import { CheckoutButton } from "@/components/billing/BillingAction";
 
 const products = [
-  { name: "Free Assessment", icon: Zap, tagline: "Begin your stability journey", price: "$0", features: ["One 20-indicator assessment", "Simplified The OSS Index result", "No PDF", "No history"] },
-  { name: "Professional Report", icon: Rocket, tagline: "A complete point-in-time report", price: "$55 once", features: ["One complete assessment", "Full five-layer Dashboard", "Private PDF report", "Email delivery"] },
-  { name: "Team Subscription", icon: Building2, tagline: "Continuous rhythm governance", price: "$299/mo", features: ["Unlimited assessments", "History and trends", "Strategy scenarios", "Narrative Thread", "PDF reports"] },
-  { name: "Enterprise", icon: Crown, tagline: "Contact Sales", price: "Custom", features: ["Enterprise discovery", "Availability by agreement", "SSO not in MVP", "Certification not in MVP", "Private deployment not in MVP"] },
+  { name: "Quick Score", icon: Zap, tagline: "Measure the current structural signal", price: "$0", features: ["One 20-indicator assessment", "Simplified The OSS Index result", "Risk zone", "No PDF or history"], action: "free" as const },
+  { name: "CEO Diagnostic", icon: Rocket, tagline: "A board-ready point-in-time diagnostic", price: "$299 once", features: ["One complete assessment", "Four-dimension diagnosis", "Private PDF report", "Email delivery"], action: "professional" as const },
+  { name: "Quarterly Track", icon: Building2, tagline: "Monitor structural movement over time", price: "$699 / 3 months", features: ["Unlimited assessments while active", "History and trends", "Yellow/Red alerts", "PDF reports"], action: "team" as const },
+  { name: "Enterprise Platform", icon: Crown, tagline: "Contact Sales", price: "$2,500/mo after agreement", features: ["Sales-led activation", "Agreement-defined scope", "No public self-service checkout", "Historical records preserved"], action: "enterprise" as const },
 ];
 
 export default function ProductsPage() {
@@ -36,7 +37,17 @@ export default function ProductsPage() {
                     </li>
                   ))}
                 </ul>
-                <Link href="/pricing" className="btn-primary mt-6 w-full">View pricing<ArrowRight className="h-4 w-4" /></Link>
+                <div className="mt-6">
+                  {product.action === "free" ? (
+                    <Link href="/register" className="btn-primary w-full">Start Quick Score</Link>
+                  ) : product.action === "enterprise" ? (
+                    <a href="mailto:sales@mail.dualrhythmsystems.com" className="btn-ghost w-full">Contact Sales</a>
+                  ) : (
+                    <CheckoutButton plan={product.action}>
+                      {product.action === "professional" ? "Buy CEO Diagnostic" : "Start Quarterly Track"}
+                    </CheckoutButton>
+                  )}
+                </div>
               </div>
             );
           })}

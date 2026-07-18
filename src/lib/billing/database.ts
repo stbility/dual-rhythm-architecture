@@ -19,17 +19,36 @@ export async function organizationForCustomer(customerId: string): Promise<strin
 
 export async function setTeamEntitlement(input: { organizationId: string; status: 'active' | 'past_due' | 'canceled' | 'expired'; stripeSubscription?: Stripe.Subscription }): Promise<void> {
   const admin = createAdminClient();
-  await admin.from('org_entitlements').update({ entitlement_status: input.status, updated_at: new Date().toISOString() }).eq('organization_id', input.organizationId).eq('tier', 'team').eq('entitlement_status', 'active');
+  const now = new Date().toISOString();
+  const { data: activeEntitlement, error: entitlementReadError } = await admin
+    .from('org_entitlements')
+    .select('id')
+    .eq('organization_id', input.organizationId)
+    .eq('tier', 'team')
+    .eq('entitlement_status', 'active')
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (entitlementReadError) throw new Error(`Team entitlement lookup failed: ${entitlementReadError.message}`);
+
   if (input.status === 'active') {
-    const { error } = await admin.from('org_entitlements').insert({ organization_id: input.organizationId, tier: 'team', entitlement_status: 'active', assessments_remaining: null, created_by: null });
-    if (error) throw new Error(`Team entitlement persistence failed: ${error.message}`);
+    if (activeEntitlement) {
+      const { error } = await admin.from('org_entitlements').update({ assessments_remaining: null, updated_at: now }).eq('id', activeEntitlement.id);
+      if (error) throw new Error(`Team entitlement persistence failed: ${error.message}`);
+    } else {
+      const { error } = await admin.from('org_entitlements').insert({ organization_id: input.organizationId, tier: 'team', entitlement_status: 'active', assessments_remaining: null, created_by: null });
+      if (error) throw new Error(`Team entitlement persistence failed: ${error.message}`);
+    }
+  } else if (activeEntitlement) {
+    const { error } = await admin.from('org_entitlements').update({ entitlement_status: input.status, updated_at: now }).eq('id', activeEntitlement.id);
+    if (error) throw new Error(`Team entitlement status update failed: ${error.message}`);
   }
   if (input.stripeSubscription) {
     const subscription = input.stripeSubscription;
     const priceId = subscription.items.data[0]?.price.id;
     if (!priceId) throw new Error('Stripe subscription has no price.');
     const periodEnd = subscription.items.data[0]?.current_period_end;
-    const { error } = await admin.from('org_stripe_subscriptions').upsert({ organization_id: input.organizationId, stripe_subscription_id: subscription.id, stripe_price_id: priceId, billing_status: subscription.status, current_period_end: periodEnd ? new Date(periodEnd * 1000).toISOString() : null, cancel_at_period_end: subscription.cancel_at_period_end, created_by: null, updated_at: new Date().toISOString() }, { onConflict: 'stripe_subscription_id' });
+    const { error } = await admin.from('org_stripe_subscriptions').upsert({ organization_id: input.organizationId, stripe_subscription_id: subscription.id, stripe_price_id: priceId, billing_status: subscription.status, current_period_end: periodEnd ? new Date(periodEnd * 1000).toISOString() : null, cancel_at_period_end: subscription.cancel_at_period_end, created_by: null, updated_at: now }, { onConflict: 'stripe_subscription_id' });
     if (error) throw new Error(`Subscription persistence failed: ${error.message}`);
   }
 }

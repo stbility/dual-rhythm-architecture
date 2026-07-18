@@ -1,6 +1,6 @@
 import type Stripe from 'stripe';
 import { apiError } from '@/lib/api/http';
-import { getStripe } from '@/lib/billing/stripe';
+import { assertCheckoutPriceContract, assertProfessionalCheckoutFulfillment, assertTeamSubscriptionFulfillment, getStripe, PRICE_IDS } from '@/lib/billing/stripe';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { grantProfessional, organizationForCustomer, setTeamEntitlement } from '@/lib/billing/database';
 
@@ -39,13 +39,30 @@ export async function POST(request: Request) {
       const session = event.data.object;
       const organizationId = session.metadata?.organization_id;
       if (!organizationId) throw new Error('Checkout session is missing organization metadata.');
-      if (session.metadata?.tier === 'professional' && session.payment_status === 'paid') await grantProfessional(organizationId);
+      if (session.metadata?.tier === 'professional') {
+        assertProfessionalCheckoutFulfillment(session);
+        const configuredPriceId = PRICE_IDS.professional();
+        if (!configuredPriceId) throw new Error('Professional price is not configured.');
+        await assertCheckoutPriceContract('professional', configuredPriceId);
+        const id = customerId(session.customer);
+        const customerOrganization = id ? await organizationForCustomer(id) : null;
+        if (!id || customerOrganization !== organizationId) throw new Error('Checkout customer does not belong to the metadata organization.');
+        const lineItems = await getStripe().checkout.sessions.listLineItems(session.id, { limit: 2 });
+        if (lineItems.data.length !== 1 || lineItems.data[0]?.price?.id !== configuredPriceId || lineItems.data[0]?.quantity !== 1) {
+          throw new Error('Professional checkout line item does not match the configured product.');
+        }
+        await grantProfessional(organizationId);
+      }
     }
 
     if (event.type === 'customer.subscription.created' || event.type === 'customer.subscription.updated' || event.type === 'customer.subscription.deleted') {
       const subscription = event.data.object;
       const organizationId = await resolveOrganization(subscription);
       if (!organizationId) throw new Error('Subscription organization could not be resolved.');
+      const configuredPriceId = PRICE_IDS.team();
+      if (!configuredPriceId) throw new Error('Team price is not configured.');
+      assertTeamSubscriptionFulfillment(subscription, configuredPriceId);
+      await assertCheckoutPriceContract('team', configuredPriceId);
       const active = subscription.status === 'active' || subscription.status === 'trialing';
       const status = event.type === 'customer.subscription.deleted' || subscription.status === 'canceled' ? 'canceled' : active ? 'active' : subscription.status === 'past_due' || subscription.status === 'unpaid' ? 'past_due' : 'expired';
       await setTeamEntitlement({ organizationId, status, stripeSubscription: subscription });

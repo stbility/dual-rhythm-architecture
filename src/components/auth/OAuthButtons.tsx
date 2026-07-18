@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import { authCallbackUrl } from "@/lib/auth/callback-url";
 
 function GoogleIcon({ className }: { className?: string }) {
   return (
@@ -48,7 +49,7 @@ export default function OAuthButtons({ redirectTo = "/dashboard" }: OAuthButtons
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${window.location.origin}/auth/callback?redirect=${encodeURIComponent(redirectTo)}`,
+          redirectTo: authCallbackUrl(redirectTo),
         },
       });
 

@@ -35,7 +35,7 @@ export default function LandingPage() {
 
           <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Link href="/register" className="btn-primary group">
-              Start Free Assessment
+              Start Quick Score
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
             </Link>
             <Link href="/products" className="btn-ghost">
