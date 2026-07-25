@@ -11,8 +11,7 @@ export const PAYMENT_LINKS = {
   consultant: process.env.NEXT_PUBLIC_PL_CONSULTANT ?? 'https://buy.stripe.com/bJe9AT3QTh2ocUofv72Fa02',
   quarterlyTrack: process.env.NEXT_PUBLIC_PL_QUARTERLY_TRACK ?? 'https://buy.stripe.com/4gM8wPfzBaE05rW2Il2Fa03',
   enterprise: process.env.NEXT_PUBLIC_PL_ENTERPRISE ?? 'https://buy.stripe.com/fZubJ19bd7rO07C96J2Fa04',
-  // Certification Program payment link is pending — set NEXT_PUBLIC_PL_CERTIFICATION once issued.
-  certification: process.env.NEXT_PUBLIC_PL_CERTIFICATION ?? '',
+  certification: process.env.NEXT_PUBLIC_PL_CERTIFICATION ?? 'https://buy.stripe.com/6oU7sL7358vSdYs0Ad2Fa05',
 } as const;
 
 export interface CatalogProduct {
