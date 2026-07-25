@@ -8,6 +8,11 @@ import { Activity, Mail, Lock, ArrowRight, Home } from "lucide-react";
 import OAuthButtons from "@/components/auth/OAuthButtons";
 import { safeInternalRedirect } from '@/lib/auth/redirect';
 
+const authErrorMessages: Record<string, string> = {
+  auth_failed: 'Email verification failed or the link has expired. Please sign in or register again to receive a new confirmation email.',
+  auth_callback_missing: 'The authentication link is invalid. Please sign in or request a new confirmation email.',
+};
+
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -16,7 +21,7 @@ function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(() => authErrorMessages[searchParams.get('error') ?? ''] ?? null);
 
   const handleEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault();
