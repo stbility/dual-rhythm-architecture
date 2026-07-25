@@ -1,6 +1,6 @@
 import type Stripe from 'stripe';
 import { apiError } from '@/lib/api/http';
-import { fulfillProfessionalCheckout, fulfillTeamSubscription, resolveOrganizationForObject } from '@/lib/billing/fulfillment';
+import { fulfillPaymentLinkCheckout, fulfillProfessionalCheckout, fulfillSubscriptionObject, fulfillTeamSubscription, resolveOrganizationForObject } from '@/lib/billing/fulfillment';
 import { organizationForCustomer, setTeamEntitlement } from '@/lib/billing/database';
 import { getStripe } from '@/lib/billing/stripe';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -30,6 +30,8 @@ export async function POST(request: Request) {
   if (eventInsertError?.code === '23505') return Response.json({ received: true, duplicate: true });
   if (eventInsertError) return apiError('WEBHOOK_PERSISTENCE_ERROR', eventInsertError.message, 500);
 
+  let note: string | null = null;
+
   try {
     // checkout.session.completed covers instant card payments; async_payment_succeeded
     // covers delayed-notification payment methods (bank debits, transfers, etc.).
@@ -37,18 +39,32 @@ export async function POST(request: Request) {
       const session = event.data.object;
       if (session.metadata?.tier === 'professional') {
         await fulfillProfessionalCheckout(session);
+      } else if (!session.metadata?.tier) {
+        // Payment Link purchase (no application metadata): resolve tier from the price.
+        const result = await fulfillPaymentLinkCheckout(session);
+        if (result.outcome === 'unmatched') {
+          note = `UNMATCHED_PAYMENT: ${result.tier} purchase could not be tied to an organization; awaiting email reconciliation.`;
+        } else if (result.outcome === 'ignored') {
+          note = `IGNORED: ${result.reason}`;
+        }
       }
+      // metadata.tier === 'team' (server-created checkout) is granted via subscription events.
     }
 
     if (event.type === 'customer.subscription.created' || event.type === 'customer.subscription.updated' || event.type === 'customer.subscription.deleted') {
       const subscription = event.data.object;
       const organizationId = await resolveOrganizationForObject(subscription);
-      if (!organizationId) throw new Error('Subscription organization could not be resolved.');
-      const status = event.type === 'customer.subscription.deleted' ? 'canceled' : undefined;
-      if (status === 'canceled') {
-        await setTeamEntitlement({ organizationId, status: 'canceled', stripeSubscription: subscription });
+      if (!organizationId) {
+        note = 'UNMATCHED_SUBSCRIPTION: organization could not be resolved.';
+      } else if (event.type === 'customer.subscription.deleted') {
+        const synced = await fulfillSubscriptionObject({ ...subscription, status: 'canceled' }, organizationId);
+        if (!synced) await setTeamEntitlement({ organizationId, status: 'canceled', stripeSubscription: subscription });
       } else {
-        await fulfillTeamSubscription(subscription, organizationId);
+        const synced = await fulfillSubscriptionObject(subscription, organizationId);
+        if (!synced) {
+          // Not a Payment Link catalog price: only the server-created team contract is supported.
+          await fulfillTeamSubscription(subscription, organizationId);
+        }
       }
     }
 
@@ -56,16 +72,26 @@ export async function POST(request: Request) {
       const invoice = event.data.object;
       const id = customerId(invoice.customer);
       const organizationId = id ? await organizationForCustomer(id) : null;
-      if (!organizationId) throw new Error('Invoice organization could not be resolved.');
-      if (event.type === 'invoice.payment_failed') await setTeamEntitlement({ organizationId, status: 'past_due' });
-      if (event.type === 'invoice.payment_succeeded') {
-        const subscriptions = await getStripe().subscriptions.list({ customer: id ?? undefined, status: 'all', limit: 10 });
-        const subscription = subscriptions.data.find((item) => item.status === 'active' || item.status === 'trialing');
-        if (subscription) await fulfillTeamSubscription(subscription, organizationId);
+      if (!organizationId) {
+        note = 'UNMATCHED_INVOICE: organization could not be resolved.';
+      } else if (event.type === 'invoice.payment_failed') {
+        const subscriptions = await getStripe().subscriptions.list({ customer: id ?? undefined, status: 'all', limit: 20 });
+        for (const subscription of subscriptions.data) {
+          if (subscription.status === 'active' || subscription.status === 'trialing' || subscription.status === 'past_due') {
+            await fulfillSubscriptionObject({ ...subscription, status: 'past_due' }, organizationId);
+          }
+        }
+      } else {
+        const subscriptions = await getStripe().subscriptions.list({ customer: id ?? undefined, status: 'all', limit: 20 });
+        for (const subscription of subscriptions.data) {
+          if (subscription.status === 'active' || subscription.status === 'trialing') {
+            await fulfillSubscriptionObject(subscription, organizationId);
+          }
+        }
       }
     }
 
-    await admin.from('org_stripe_events').update({ processed_at: new Date().toISOString(), status: 'completed' }).eq('stripe_event_id', event.id);
+    await admin.from('org_stripe_events').update({ processed_at: new Date().toISOString(), status: 'completed', ...(note ? { processing_error: note } : {}) }).eq('stripe_event_id', event.id);
     return Response.json({ received: true });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Webhook processing failed.';

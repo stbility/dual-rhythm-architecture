@@ -1,13 +1,7 @@
-import Link from "next/link";
-import { Check, Zap, Building2, Rocket, Crown } from "lucide-react";
-import { CheckoutButton } from "@/components/billing/BillingAction";
+import { Check, Zap, Building2, Rocket, Crown, BadgeCheck, GraduationCap } from "lucide-react";
+import { PAYMENT_LINKS, PRODUCT_CATALOG } from "@/lib/billing/payment-links";
 
-const products = [
-  { name: "Quick Score", icon: Zap, tagline: "Measure the current structural signal", price: "$0", features: ["One 20-indicator assessment", "Simplified The OSS Index result", "Risk zone", "No PDF or history"], action: "free" as const },
-  { name: "CEO Diagnostic", icon: Rocket, tagline: "A board-ready point-in-time diagnostic", price: "$299 once", features: ["One complete assessment", "Four-dimension diagnosis", "Private PDF report", "Email delivery"], action: "professional" as const },
-  { name: "Quarterly Track", icon: Building2, tagline: "Monitor structural movement over time", price: "$699 / 3 months", features: ["Unlimited assessments while active", "History and trends", "Yellow/Red alerts", "PDF reports"], action: "team" as const },
-  { name: "Enterprise Platform", icon: Crown, tagline: "Contact Sales", price: "$2,500/mo after agreement", features: ["Sales-led activation", "Agreement-defined scope", "No public self-service checkout", "Historical records preserved"], action: "enterprise" as const },
-];
+const icons = { quickScore: Zap, ceoDiagnostic: Rocket, quarterlyTrack: Building2, enterprise: Crown, consultant: BadgeCheck, certification: GraduationCap } as const;
 
 export default function ProductsPage() {
   return (
@@ -18,9 +12,10 @@ export default function ProductsPage() {
           <h1 className="text-3xl font-bold text-fg sm:text-4xl">Products</h1>
           <p className="mt-3 text-sm text-fg-muted">Choose the Dual-Rhythm Architecture product tier that fits your organization.</p>
         </div>
-        <div className="mt-12 grid gap-6 lg:grid-cols-4">
-          {products.map((product) => {
-            const Icon = product.icon;
+        <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {PRODUCT_CATALOG.map((product) => {
+            const Icon = icons[product.id];
+            const paymentLink = PAYMENT_LINKS[product.id];
             return (
               <div key={product.name} className="glass-card p-6">
                 <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
@@ -38,20 +33,27 @@ export default function ProductsPage() {
                   ))}
                 </ul>
                 <div className="mt-6">
-                  {product.action === "free" ? (
-                    <Link href="/register" className="btn-primary w-full">Start Quick Score</Link>
-                  ) : product.action === "enterprise" ? (
-                    <a href="mailto:sales@mail.dualrhythmsystems.com" className="btn-ghost w-full">Contact Sales</a>
+                  {paymentLink ? (
+                    <a href={paymentLink} target="_blank" rel="noopener noreferrer" className="btn-primary block w-full text-center">
+                      {product.cta}
+                    </a>
                   ) : (
-                    <CheckoutButton plan={product.action}>
-                      {product.action === "professional" ? "Buy CEO Diagnostic" : "Start Quarterly Track"}
-                    </CheckoutButton>
+                    <button type="button" disabled className="btn-ghost w-full cursor-not-allowed opacity-60">
+                      Payment link coming soon
+                    </button>
                   )}
                 </div>
+                <p className="mt-3 text-center text-[11px] text-fg-subtle">
+                  {product.tier === 'free' ? 'Free score, no card required.' : 'Secure checkout via Stripe. Entitlement activates automatically after payment.'}
+                </p>
               </div>
             );
           })}
         </div>
+        <p className="mt-10 text-center text-xs text-fg-subtle">
+          Already paid? Sign in with the same email used at checkout, then open{' '}
+          <a href="/dashboard/subscription" className="underline">Subscription</a> — your entitlement is restored automatically.
+        </p>
       </div>
     </div>
   );
