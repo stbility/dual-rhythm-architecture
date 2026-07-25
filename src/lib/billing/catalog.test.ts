@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { oneTimeAllowanceForTier, tierForPriceSignature } from './catalog';
+import { monthlyAllowanceForTier, oneTimeAllowanceForTier, subscriptionAllowanceForTier, tierForPriceSignature } from './catalog';
 
 describe('billing catalog price-signature mapping', () => {
   it('maps every funnel product signature to its commercial tier', () => {
@@ -26,5 +26,13 @@ describe('billing catalog price-signature mapping', () => {
     expect(oneTimeAllowanceForTier('consultant')).toBeNull();
     expect(oneTimeAllowanceForTier('enterprise')).toBeNull();
     expect(oneTimeAllowanceForTier('certification')).toBeNull();
+  });
+
+  it('meters the Consultant License at exactly 10 client assessments per month', () => {
+    expect(monthlyAllowanceForTier('consultant')).toBe(10);
+    expect(subscriptionAllowanceForTier('consultant')).toBe(10);
+    expect(monthlyAllowanceForTier('team')).toBeNull();
+    expect(monthlyAllowanceForTier('enterprise')).toBeNull();
+    expect(monthlyAllowanceForTier('certification')).toBeNull();
   });
 });

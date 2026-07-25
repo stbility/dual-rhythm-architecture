@@ -1,7 +1,7 @@
 import type Stripe from 'stripe';
 import { apiError } from '@/lib/api/http';
 import { fulfillPaymentLinkCheckout, fulfillProfessionalCheckout, fulfillSubscriptionObject, fulfillTeamSubscription, resolveOrganizationForObject } from '@/lib/billing/fulfillment';
-import { organizationForCustomer, setTeamEntitlement } from '@/lib/billing/database';
+import { organizationForCustomer, resetMonthlyAllowance, setTeamEntitlement } from '@/lib/billing/database';
 import { getStripe } from '@/lib/billing/stripe';
 import { createAdminClient } from '@/lib/supabase/admin';
 
@@ -85,7 +85,9 @@ export async function POST(request: Request) {
         const subscriptions = await getStripe().subscriptions.list({ customer: id ?? undefined, status: 'all', limit: 20 });
         for (const subscription of subscriptions.data) {
           if (subscription.status === 'active' || subscription.status === 'trialing') {
-            await fulfillSubscriptionObject(subscription, organizationId);
+            const synced = await fulfillSubscriptionObject(subscription, organizationId);
+            // Successful renewal invoice: refresh metered monthly allowances (e.g. consultant 10/month).
+            if (synced) await resetMonthlyAllowance({ organizationId, tier: synced.tier });
           }
         }
       }

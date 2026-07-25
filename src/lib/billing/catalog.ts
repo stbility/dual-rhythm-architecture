@@ -77,3 +77,17 @@ export function oneTimeAllowanceForTier(tier: ProductTier): number | null {
   if (tier === 'free' || tier === 'professional') return 1;
   return null;
 }
+
+/** Monthly client-assessment allowance for metered subscription tiers (renewed every billing cycle). */
+export const MONTHLY_ALLOWANCES: Partial<Record<ProductTier, number>> = {
+  consultant: 10,
+};
+
+export function monthlyAllowanceForTier(tier: ProductTier): number | null {
+  return MONTHLY_ALLOWANCES[tier] ?? null;
+}
+
+/** Assessment allowance applied when a subscription-tier entitlement is activated. */
+export function subscriptionAllowanceForTier(tier: ProductTier): number | null {
+  return monthlyAllowanceForTier(tier);
+}
