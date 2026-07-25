@@ -53,7 +53,18 @@ export async function setTeamEntitlement(input: { organizationId: string; status
   }
 }
 
-export async function grantProfessional(organizationId: string): Promise<void> {
-  const { error } = await createAdminClient().from('org_entitlements').insert({ organization_id: organizationId, tier: 'professional', entitlement_status: 'active', assessments_remaining: 1, created_by: null });
+export async function grantProfessional(organizationId: string, sourceReference?: string): Promise<{ granted: boolean }> {
+  const { error } = await createAdminClient().from('org_entitlements').insert({
+    organization_id: organizationId,
+    tier: 'professional',
+    entitlement_status: 'active',
+    assessments_remaining: 1,
+    created_by: null,
+    ...(sourceReference ? { source_reference: sourceReference } : {}),
+  });
+  // Unique violation on (organization_id, tier, source_reference) means this purchase
+  // was already granted (webhook retry or checkout-return reconciliation) — idempotent success.
+  if (error?.code === '23505' && sourceReference) return { granted: false };
   if (error) throw new Error(`Professional entitlement persistence failed: ${error.message}`);
+  return { granted: true };
 }

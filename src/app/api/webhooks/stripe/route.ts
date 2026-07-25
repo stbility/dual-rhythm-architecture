@@ -1,20 +1,16 @@
 import type Stripe from 'stripe';
 import { apiError } from '@/lib/api/http';
-import { assertCheckoutPriceContract, assertProfessionalCheckoutFulfillment, assertTeamSubscriptionFulfillment, getStripe, PRICE_IDS } from '@/lib/billing/stripe';
+import { fulfillProfessionalCheckout, fulfillTeamSubscription, resolveOrganizationForObject } from '@/lib/billing/fulfillment';
+import { organizationForCustomer, setTeamEntitlement } from '@/lib/billing/database';
+import { getStripe } from '@/lib/billing/stripe';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { grantProfessional, organizationForCustomer, setTeamEntitlement } from '@/lib/billing/database';
 
 export const runtime = 'nodejs';
 
-function customerId(value: string | Stripe.Customer | Stripe.DeletedCustomer | null): string | null {
-  return typeof value === 'string' ? value : value?.id ?? null;
-}
-
-async function resolveOrganization(object: { customer?: string | Stripe.Customer | Stripe.DeletedCustomer | null; metadata?: Stripe.Metadata | null }): Promise<string | null> {
-  const metadataOrganization = object.metadata?.organization_id;
-  if (metadataOrganization) return metadataOrganization;
-  const id = customerId(object.customer ?? null);
-  return id ? organizationForCustomer(id) : null;
+function customerId(value: unknown): string | null {
+  if (typeof value === 'string') return value;
+  if (value && typeof value === 'object' && 'id' in value && typeof (value as { id?: unknown }).id === 'string') return (value as { id: string }).id;
+  return null;
 }
 
 export async function POST(request: Request) {
@@ -35,37 +31,25 @@ export async function POST(request: Request) {
   if (eventInsertError) return apiError('WEBHOOK_PERSISTENCE_ERROR', eventInsertError.message, 500);
 
   try {
-    if (event.type === 'checkout.session.completed') {
+    // checkout.session.completed covers instant card payments; async_payment_succeeded
+    // covers delayed-notification payment methods (bank debits, transfers, etc.).
+    if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
       const session = event.data.object;
-      const organizationId = session.metadata?.organization_id;
-      if (!organizationId) throw new Error('Checkout session is missing organization metadata.');
       if (session.metadata?.tier === 'professional') {
-        assertProfessionalCheckoutFulfillment(session);
-        const configuredPriceId = PRICE_IDS.professional();
-        if (!configuredPriceId) throw new Error('Professional price is not configured.');
-        await assertCheckoutPriceContract('professional', configuredPriceId);
-        const id = customerId(session.customer);
-        const customerOrganization = id ? await organizationForCustomer(id) : null;
-        if (!id || customerOrganization !== organizationId) throw new Error('Checkout customer does not belong to the metadata organization.');
-        const lineItems = await getStripe().checkout.sessions.listLineItems(session.id, { limit: 2 });
-        if (lineItems.data.length !== 1 || lineItems.data[0]?.price?.id !== configuredPriceId || lineItems.data[0]?.quantity !== 1) {
-          throw new Error('Professional checkout line item does not match the configured product.');
-        }
-        await grantProfessional(organizationId);
+        await fulfillProfessionalCheckout(session);
       }
     }
 
     if (event.type === 'customer.subscription.created' || event.type === 'customer.subscription.updated' || event.type === 'customer.subscription.deleted') {
       const subscription = event.data.object;
-      const organizationId = await resolveOrganization(subscription);
+      const organizationId = await resolveOrganizationForObject(subscription);
       if (!organizationId) throw new Error('Subscription organization could not be resolved.');
-      const configuredPriceId = PRICE_IDS.team();
-      if (!configuredPriceId) throw new Error('Team price is not configured.');
-      assertTeamSubscriptionFulfillment(subscription, configuredPriceId);
-      await assertCheckoutPriceContract('team', configuredPriceId);
-      const active = subscription.status === 'active' || subscription.status === 'trialing';
-      const status = event.type === 'customer.subscription.deleted' || subscription.status === 'canceled' ? 'canceled' : active ? 'active' : subscription.status === 'past_due' || subscription.status === 'unpaid' ? 'past_due' : 'expired';
-      await setTeamEntitlement({ organizationId, status, stripeSubscription: subscription });
+      const status = event.type === 'customer.subscription.deleted' ? 'canceled' : undefined;
+      if (status === 'canceled') {
+        await setTeamEntitlement({ organizationId, status: 'canceled', stripeSubscription: subscription });
+      } else {
+        await fulfillTeamSubscription(subscription, organizationId);
+      }
     }
 
     if (event.type === 'invoice.payment_failed' || event.type === 'invoice.payment_succeeded') {
@@ -77,7 +61,7 @@ export async function POST(request: Request) {
       if (event.type === 'invoice.payment_succeeded') {
         const subscriptions = await getStripe().subscriptions.list({ customer: id ?? undefined, status: 'all', limit: 10 });
         const subscription = subscriptions.data.find((item) => item.status === 'active' || item.status === 'trialing');
-        if (subscription) await setTeamEntitlement({ organizationId, status: 'active', stripeSubscription: subscription });
+        if (subscription) await fulfillTeamSubscription(subscription, organizationId);
       }
     }
 

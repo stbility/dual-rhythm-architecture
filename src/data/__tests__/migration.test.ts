@@ -13,6 +13,7 @@ const expectedMigrationFiles = [
   '20260716182959_audit_operation_completeness.sql',
   '20260716183304_fix_scenario_narrative_ambiguity.sql',
   '20260718140652_enterprise_entitlement_runtime_access.sql',
+  '20260725021824_entitlement_grant_idempotency.sql',
 ] as const;
 
 const sql = readFileSync(
@@ -130,5 +131,12 @@ describe('production schema migration', () => {
     expect(enterpriseEntitlementSql).toContain("tier in ('free', 'professional', 'team', 'enterprise')");
     expect(enterpriseEntitlementSql).toContain("case tier when 'enterprise' then 1 when 'team' then 2 when 'professional' then 3 else 4 end");
     expect(enterpriseEntitlementSql).toContain('create or replace function public.persist_runtime_snapshot');
+  });
+
+  it('keys entitlement grants by a unique source reference for idempotent fulfillment', () => {
+    const grantIdempotencySql = readFileSync(resolve(migrationDirectory, expectedMigrationFiles[9]), 'utf8');
+    expect(grantIdempotencySql).toContain('add column if not exists source_reference text');
+    expect(grantIdempotencySql).toContain('create unique index if not exists org_entitlements_source_reference_unique');
+    expect(grantIdempotencySql).toContain('where source_reference is not null');
   });
 });

@@ -24,7 +24,7 @@ export async function POST(request: Request) {
       line_items: [{ price: priceId, quantity: 1 }],
       metadata,
       ...(body.plan === 'team' ? { subscription_data: { metadata } } : {}),
-      success_url: `${appUrl()}/dashboard/subscription?checkout=success`,
+      success_url: `${appUrl()}/dashboard/subscription?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${appUrl()}/products?checkout=canceled`,
     });
     if (!session.url) return apiError('CHECKOUT_ERROR', 'Stripe did not return a Checkout URL.', 502);
