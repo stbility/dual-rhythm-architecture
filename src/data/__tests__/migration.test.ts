@@ -15,6 +15,7 @@ const expectedMigrationFiles = [
   '20260718140652_enterprise_entitlement_runtime_access.sql',
   '20260725021824_entitlement_grant_idempotency.sql',
   '20260725041152_product_tier_consultant_certification.sql',
+  '20260725043906_consultant_monthly_allowance.sql',
 ] as const;
 
 const sql = readFileSync(
@@ -147,5 +148,11 @@ describe('production schema migration', () => {
     expect(tierExtensionSql).toContain("add value if not exists 'certification'");
     expect(tierExtensionSql).toContain("'free', 'professional', 'team', 'enterprise', 'consultant', 'certification'");
     expect(tierExtensionSql).toContain('create or replace function public.persist_runtime_snapshot');
+  });
+
+  it('tracks monthly allowance renewal for metered subscription tiers', () => {
+    const allowanceSql = readFileSync(resolve(migrationDirectory, expectedMigrationFiles[11]), 'utf8');
+    expect(allowanceSql).toContain('add column if not exists allowance_reset_at timestamptz');
+    expect(allowanceSql).toContain('org_entitlements');
   });
 });

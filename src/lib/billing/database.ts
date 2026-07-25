@@ -1,4 +1,5 @@
 import { createAdminClient } from '@/lib/supabase/admin';
+import { monthlyAllowanceForTier } from './catalog';
 import type { ProductTier } from '@/types';
 import type Stripe from 'stripe';
 
@@ -42,11 +43,15 @@ export async function setSubscriptionEntitlement(input: { organizationId: string
   if (entitlementReadError) throw new Error(`${input.tier} entitlement lookup failed: ${entitlementReadError.message}`);
 
   if (input.status === 'active') {
+    const monthlyAllowance = monthlyAllowanceForTier(input.tier);
     if (activeEntitlement) {
-      const { error } = await admin.from('org_entitlements').update({ assessments_remaining: null, updated_at: now }).eq('id', activeEntitlement.id);
+      // Metered tiers (e.g. consultant 10/month) keep their current allowance here;
+      // renewal happens on invoice.payment_succeeded via resetMonthlyAllowance.
+      const update = monthlyAllowance === null ? { assessments_remaining: null, updated_at: now } : { updated_at: now };
+      const { error } = await admin.from('org_entitlements').update(update).eq('id', activeEntitlement.id);
       if (error) throw new Error(`${input.tier} entitlement persistence failed: ${error.message}`);
     } else {
-      const { error } = await admin.from('org_entitlements').insert({ organization_id: input.organizationId, tier: input.tier, entitlement_status: 'active', assessments_remaining: null, created_by: null });
+      const { error } = await admin.from('org_entitlements').insert({ organization_id: input.organizationId, tier: input.tier, entitlement_status: 'active', assessments_remaining: monthlyAllowance, allowance_reset_at: monthlyAllowance === null ? null : now, created_by: null });
       if (error) throw new Error(`${input.tier} entitlement persistence failed: ${error.message}`);
     }
   } else if (activeEntitlement) {
@@ -65,6 +70,20 @@ export async function setSubscriptionEntitlement(input: { organizationId: string
 
 export async function setTeamEntitlement(input: { organizationId: string; status: 'active' | 'past_due' | 'canceled' | 'expired'; stripeSubscription?: Stripe.Subscription }): Promise<void> {
   return setSubscriptionEntitlement({ ...input, tier: 'team' });
+}
+
+/** Renews the monthly assessment allowance for a metered tier (called on each successful renewal invoice). */
+export async function resetMonthlyAllowance(input: { organizationId: string; tier: ProductTier }): Promise<boolean> {
+  const allowance = monthlyAllowanceForTier(input.tier);
+  if (allowance === null) return false;
+  const { error } = await createAdminClient()
+    .from('org_entitlements')
+    .update({ assessments_remaining: allowance, allowance_reset_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+    .eq('organization_id', input.organizationId)
+    .eq('tier', input.tier)
+    .eq('entitlement_status', 'active');
+  if (error) throw new Error(`${input.tier} allowance renewal failed: ${error.message}`);
+  return true;
 }
 
 export async function grantOneTimeEntitlement(input: { organizationId: string; tier: ProductTier; assessmentsRemaining: number | null; sourceReference?: string }): Promise<{ granted: boolean }> {

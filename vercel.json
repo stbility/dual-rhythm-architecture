@@ -1,11 +1,9 @@
 {
-  "installCommand": "pnpm install --frozen-lockfile",
-  "buildCommand": "pnpm build",
-  "outputDirectory": ".next",
   "framework": "nextjs",
-  "functions": {
-    "src/app/api/theossindex/report/route.ts": {
-      "maxDuration": 60
+  "crons": [
+    {
+      "path": "/api/cron/consultant-allowance",
+      "schedule": "0 6 * * *"
     }
-  }
+  ]
 }
