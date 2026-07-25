@@ -14,6 +14,7 @@ const expectedMigrationFiles = [
   '20260716183304_fix_scenario_narrative_ambiguity.sql',
   '20260718140652_enterprise_entitlement_runtime_access.sql',
   '20260725021824_entitlement_grant_idempotency.sql',
+  '20260725041152_product_tier_consultant_certification.sql',
 ] as const;
 
 const sql = readFileSync(
@@ -138,5 +139,13 @@ describe('production schema migration', () => {
     expect(grantIdempotencySql).toContain('add column if not exists source_reference text');
     expect(grantIdempotencySql).toContain('create unique index if not exists org_entitlements_source_reference_unique');
     expect(grantIdempotencySql).toContain('where source_reference is not null');
+  });
+
+  it('extends the tier enum and Runtime persistence to Consultant and Certification', () => {
+    const tierExtensionSql = readFileSync(resolve(migrationDirectory, expectedMigrationFiles[10]), 'utf8');
+    expect(tierExtensionSql).toContain("add value if not exists 'consultant'");
+    expect(tierExtensionSql).toContain("add value if not exists 'certification'");
+    expect(tierExtensionSql).toContain("'free', 'professional', 'team', 'enterprise', 'consultant', 'certification'");
+    expect(tierExtensionSql).toContain('create or replace function public.persist_runtime_snapshot');
   });
 });

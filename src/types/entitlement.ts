@@ -1,4 +1,4 @@
-export type ProductTier = 'free' | 'professional' | 'team' | 'enterprise';
+export type ProductTier = 'free' | 'professional' | 'team' | 'consultant' | 'enterprise' | 'certification';
 export type EntitlementStatus = 'active' | 'past_due' | 'canceled' | 'expired';
 export type ReportVariant = 'none' | 'ceo-diagnostic' | 'quarterly-track' | 'enterprise-board';
 export interface Entitlement {

@@ -31,6 +31,20 @@ describe('server entitlement policy', () => {
       canUseNarrative: true,
       reportVariant: 'enterprise-board',
     });
+    expect(buildEntitlement('consultant', null)).toMatchObject({
+      canViewHistory: true,
+      canDownloadPdf: true,
+      canUseStrategy: true,
+      canUseNarrative: true,
+      reportVariant: 'quarterly-track',
+    });
+    expect(buildEntitlement('certification', null)).toMatchObject({
+      canViewHistory: true,
+      canDownloadPdf: true,
+      canUseStrategy: true,
+      canUseNarrative: true,
+      reportVariant: 'enterprise-board',
+    });
   });
 
   it('removes protected capabilities from inactive entitlements', () => {

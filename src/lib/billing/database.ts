@@ -1,5 +1,14 @@
 import { createAdminClient } from '@/lib/supabase/admin';
+import type { ProductTier } from '@/types';
 import type Stripe from 'stripe';
+
+const SUBSCRIPTION_TIERS: ReadonlyArray<ProductTier> = ['team', 'consultant', 'enterprise', 'certification'];
+
+export async function bindCustomerToOrganization(input: { organizationId: string; stripeCustomerId: string; userId?: string | null }): Promise<void> {
+  const { error } = await createAdminClient().from('org_stripe_customers').insert({ organization_id: input.organizationId, stripe_customer_id: input.stripeCustomerId, created_by: input.userId ?? null });
+  // Already bound (unique organization_id or stripe_customer_id) — idempotent success.
+  if (error && error.code !== '23505') throw new Error(`Stripe customer binding failed: ${error.message}`);
+}
 
 export async function findOrCreateCustomer(input: { organizationId: string; userId: string; email: string | null }): Promise<string> {
   const admin = createAdminClient();
@@ -17,31 +26,32 @@ export async function organizationForCustomer(customerId: string): Promise<strin
   return data?.organization_id ?? null;
 }
 
-export async function setTeamEntitlement(input: { organizationId: string; status: 'active' | 'past_due' | 'canceled' | 'expired'; stripeSubscription?: Stripe.Subscription }): Promise<void> {
+export async function setSubscriptionEntitlement(input: { organizationId: string; tier: ProductTier; status: 'active' | 'past_due' | 'canceled' | 'expired'; stripeSubscription?: Stripe.Subscription }): Promise<void> {
+  if (!SUBSCRIPTION_TIERS.includes(input.tier)) throw new Error(`Tier ${input.tier} is not a subscription tier.`);
   const admin = createAdminClient();
   const now = new Date().toISOString();
   const { data: activeEntitlement, error: entitlementReadError } = await admin
     .from('org_entitlements')
     .select('id')
     .eq('organization_id', input.organizationId)
-    .eq('tier', 'team')
+    .eq('tier', input.tier)
     .eq('entitlement_status', 'active')
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle();
-  if (entitlementReadError) throw new Error(`Team entitlement lookup failed: ${entitlementReadError.message}`);
+  if (entitlementReadError) throw new Error(`${input.tier} entitlement lookup failed: ${entitlementReadError.message}`);
 
   if (input.status === 'active') {
     if (activeEntitlement) {
       const { error } = await admin.from('org_entitlements').update({ assessments_remaining: null, updated_at: now }).eq('id', activeEntitlement.id);
-      if (error) throw new Error(`Team entitlement persistence failed: ${error.message}`);
+      if (error) throw new Error(`${input.tier} entitlement persistence failed: ${error.message}`);
     } else {
-      const { error } = await admin.from('org_entitlements').insert({ organization_id: input.organizationId, tier: 'team', entitlement_status: 'active', assessments_remaining: null, created_by: null });
-      if (error) throw new Error(`Team entitlement persistence failed: ${error.message}`);
+      const { error } = await admin.from('org_entitlements').insert({ organization_id: input.organizationId, tier: input.tier, entitlement_status: 'active', assessments_remaining: null, created_by: null });
+      if (error) throw new Error(`${input.tier} entitlement persistence failed: ${error.message}`);
     }
   } else if (activeEntitlement) {
     const { error } = await admin.from('org_entitlements').update({ entitlement_status: input.status, updated_at: now }).eq('id', activeEntitlement.id);
-    if (error) throw new Error(`Team entitlement status update failed: ${error.message}`);
+    if (error) throw new Error(`${input.tier} entitlement status update failed: ${error.message}`);
   }
   if (input.stripeSubscription) {
     const subscription = input.stripeSubscription;
@@ -53,18 +63,26 @@ export async function setTeamEntitlement(input: { organizationId: string; status
   }
 }
 
-export async function grantProfessional(organizationId: string, sourceReference?: string): Promise<{ granted: boolean }> {
+export async function setTeamEntitlement(input: { organizationId: string; status: 'active' | 'past_due' | 'canceled' | 'expired'; stripeSubscription?: Stripe.Subscription }): Promise<void> {
+  return setSubscriptionEntitlement({ ...input, tier: 'team' });
+}
+
+export async function grantOneTimeEntitlement(input: { organizationId: string; tier: ProductTier; assessmentsRemaining: number | null; sourceReference?: string }): Promise<{ granted: boolean }> {
   const { error } = await createAdminClient().from('org_entitlements').insert({
-    organization_id: organizationId,
-    tier: 'professional',
+    organization_id: input.organizationId,
+    tier: input.tier,
     entitlement_status: 'active',
-    assessments_remaining: 1,
+    assessments_remaining: input.assessmentsRemaining,
     created_by: null,
-    ...(sourceReference ? { source_reference: sourceReference } : {}),
+    ...(input.sourceReference ? { source_reference: input.sourceReference } : {}),
   });
   // Unique violation on (organization_id, tier, source_reference) means this purchase
   // was already granted (webhook retry or checkout-return reconciliation) — idempotent success.
-  if (error?.code === '23505' && sourceReference) return { granted: false };
-  if (error) throw new Error(`Professional entitlement persistence failed: ${error.message}`);
+  if (error?.code === '23505' && input.sourceReference) return { granted: false };
+  if (error) throw new Error(`${input.tier} entitlement persistence failed: ${error.message}`);
   return { granted: true };
+}
+
+export async function grantProfessional(organizationId: string, sourceReference?: string): Promise<{ granted: boolean }> {
+  return grantOneTimeEntitlement({ organizationId, tier: 'professional', assessmentsRemaining: 1, sourceReference });
 }

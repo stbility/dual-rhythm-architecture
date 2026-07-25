@@ -4,7 +4,9 @@ const TIER_PRIORITY: Record<ProductTier, number> = {
   free: 0,
   professional: 1,
   team: 2,
-  enterprise: 3,
+  consultant: 3,
+  enterprise: 4,
+  certification: 5,
 };
 
 const ACTIVE_CAPABILITIES: Record<ProductTier, {
@@ -35,7 +37,23 @@ const ACTIVE_CAPABILITIES: Record<ProductTier, {
     canUseNarrative: true,
     reportVariant: 'quarterly-track',
   },
+  // Consultant License: full practitioner workspace (white-label client portal is a pending module).
+  consultant: {
+    canViewHistory: true,
+    canDownloadPdf: true,
+    canUseStrategy: true,
+    canUseNarrative: true,
+    reportVariant: 'quarterly-track',
+  },
   enterprise: {
+    canViewHistory: true,
+    canDownloadPdf: true,
+    canUseStrategy: true,
+    canUseNarrative: true,
+    reportVariant: 'enterprise-board',
+  },
+  // Certification Program: credential holders keep full platform access for training and client work.
+  certification: {
     canViewHistory: true,
     canDownloadPdf: true,
     canUseStrategy: true,
