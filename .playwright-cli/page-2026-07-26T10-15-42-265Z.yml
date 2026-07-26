@@ -1,0 +1,25 @@
+- generic [active] [ref=f3e1]:
+  - alert [ref=f3e105]
+  - generic [ref=f3e108]:
+    - link "Back to home" [ref=f3e109] [cursor=pointer]:
+      - /url: /
+    - generic [ref=f3e113]:
+      - generic [ref=f3e114]:
+        - heading "Create Account" [level=1] [ref=f3e118]
+        - paragraph [ref=f3e119]: Start measuring your structural stability
+      - generic [ref=f3e120]:
+        - generic [ref=f3e121]:
+          - generic [ref=f3e122]: Email
+          - textbox "you@company.com" [ref=f3e127]
+        - generic [ref=f3e128]:
+          - generic [ref=f3e129]: Password
+          - textbox "Min. 6 characters" [ref=f3e134]
+        - button "Create Account" [ref=f3e135] [cursor=pointer]
+      - generic [ref=f3e138]: Or sign up with
+      - button "Continue with Google" [ref=f3e142]:
+        - img "Google" [ref=f3e143]
+        - text: Continue with Google
+      - paragraph [ref=f3e148]:
+        - text: Already have an account?
+        - link "Sign in" [ref=f3e149] [cursor=pointer]:
+          - /url: /login

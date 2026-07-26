@@ -1,0 +1,2 @@
+[     940ms] [ERROR] Failed to load resource: the server responded with a status of 404 () @ https://www.dualrhythmsystems.com/favicon.ico:0
+[   23775ms] [VERBOSE] [DOM] Input elements should have autocomplete attributes (suggested: "current-password"): (More info: https://goo.gl/9p2vKq) %o @ https://www.dualrhythmsystems.com/register:0

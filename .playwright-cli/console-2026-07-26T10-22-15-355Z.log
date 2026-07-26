@@ -1,0 +1,2 @@
+[     574ms] [VERBOSE] [DOM] Input elements should have autocomplete attributes (suggested: "current-password"): (More info: https://goo.gl/9p2vKq) %o @ https://www.dualrhythmsystems.com/register:0
+[   36519ms] [ERROR] Failed to load resource: the server responded with a status of 400 () @ https://kfslrpbbglamqnglyarx.supabase.co/auth/v1/signup?redirect_to=https%3A%2F%2Fdualrhythmsystems.com%2Fauth%2Fcallback%3Fredirect%3D%252Fdashboard:0

@@ -1,0 +1,77 @@
+- generic [active] [ref=f2e1]:
+  - navigation [ref=f2e2]:
+    - generic [ref=f2e3]:
+      - link "Dual-RhythmArchitecture™" [ref=f2e4] [cursor=pointer]:
+        - /url: /
+      - generic [ref=f2e9]:
+        - link "Home" [ref=f2e10] [cursor=pointer]:
+          - /url: /
+        - link "Products" [ref=f2e11] [cursor=pointer]:
+          - /url: /products
+        - link "Assessment" [ref=f2e12] [cursor=pointer]:
+          - /url: /assessment
+        - link "Documentation" [ref=f2e13] [cursor=pointer]:
+          - /url: /documentation
+        - link "About" [ref=f2e14] [cursor=pointer]:
+          - /url: /about
+      - generic [ref=f2e15]:
+        - link "Login" [ref=f2e16] [cursor=pointer]:
+          - /url: /login
+        - link "Get Started" [ref=f2e17] [cursor=pointer]:
+          - /url: /register
+  - main [ref=f2e18]:
+    - generic [ref=f2e19]:
+      - generic [ref=f2e23]:
+        - generic [ref=f2e24]: Production MVP — TheOSSIndex namespace
+        - heading "Dual-Rhythm Architecture™" [level=1] [ref=f2e27]:
+          - text: Dual-Rhythm
+          - generic [ref=f2e28]: Architecture™
+        - paragraph [ref=f2e29]: The Structural Leadership Control System for sustainable performance in an AI-driven world.
+        - paragraph [ref=f2e30]: The Stability Triad Model™ — A Structural Leadership Operating Paradigm for Direct CEO Use
+        - generic [ref=f2e31]:
+          - link "Start Quick Score" [ref=f2e32] [cursor=pointer]:
+            - /url: /register
+          - link "Explore Products" [ref=f2e35] [cursor=pointer]:
+            - /url: /products
+      - generic [ref=f2e37]:
+        - generic [ref=f2e38]:
+          - heading "The Acceleration Paradox" [level=3] [ref=f2e42]
+          - paragraph [ref=f2e43]: AI increases output velocity, decision density, and execution frequency. But organizations remain biologically constrained, cognitively limited, and recovery-dependent.
+          - paragraph [ref=f2e44]: When force exceeds absorption, instability emerges.
+        - generic [ref=f2e45]:
+          - heading "The Stability Triad Model™" [level=3] [ref=f2e49]
+          - paragraph [ref=f2e50]: "Organizational stability under acceleration is governed by three interdependent forces: Execution Rhythm, Pressure Regulation, and Recovery Integrity."
+          - paragraph [ref=f2e51]: Stability is not the absence of pressure. It is regulated oscillation.
+        - generic [ref=f2e52]:
+          - heading "The OSS Index™" [level=3] [ref=f2e57]
+          - paragraph [ref=f2e58]: A leading indicator measuring Structural Coherence Under Acceleration. Integrates ER × PR × RI, regulated by A. Provides risk zones, benchmarking, and early warning mechanisms.
+          - paragraph [ref=f2e59]: The measurement core of Organizational Rhythm Governance™
+      - generic [ref=f2e61]:
+        - generic [ref=f2e62]: The OSS Index™ Core Equation
+        - generic [ref=f2e66]:
+          - text: The OSS Index™ = (ER × PR × RI)
+          - superscript [ref=f2e67]: 1/3
+          - text: / (1 + A/100)
+        - paragraph [ref=f2e68]: SSC = Structural Stability Core | ER = Execution Rhythm | PR = Pressure Regulation | RI = Recovery Integrity | A = Acceleration Intensity
+      - generic [ref=f2e70]:
+        - heading "Ready to measure your structural stability?" [level=2] [ref=f2e71]
+        - paragraph [ref=f2e72]: Join the platform that quantifies organizational resilience under acceleration.
+        - link "Get Started Free" [ref=f2e73] [cursor=pointer]:
+          - /url: /register
+      - generic [ref=f2e77]:
+        - generic [ref=f2e78]: "Zenodo DOI: 10.5281/zenodo.19941449"
+        - generic [ref=f2e82]: Five-layer organizational stability system
+        - generic [ref=f2e86]: "Founder: 李宽续（Li Kuanxu）"
+  - contentinfo [ref=f2e91]:
+    - generic [ref=f2e93]:
+      - generic [ref=f2e98]:
+        - paragraph [ref=f2e99]: Dual-Rhythm Architecture™
+        - paragraph [ref=f2e100]: © 2026 李宽续（Li Kuanxu）. All rights reserved.
+      - generic [ref=f2e101]:
+        - link "Products" [ref=f2e102] [cursor=pointer]:
+          - /url: /products
+        - link "Documentation" [ref=f2e103] [cursor=pointer]:
+          - /url: /documentation
+        - 'link "ORCID: 0009-0006-7346-3999" [ref=f2e104] [cursor=pointer]':
+          - /url: https://theossindex.com
+  - alert [ref=f2e105]
