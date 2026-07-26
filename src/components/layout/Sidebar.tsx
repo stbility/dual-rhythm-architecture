@@ -10,6 +10,7 @@ import {
   History,
   Download,
   CreditCard,
+  GraduationCap,
   Settings,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -22,6 +23,7 @@ const menuItems = [
   { href: "/dashboard/history", label: "History", icon: History },
   { href: "/dashboard/downloads", label: "Downloads", icon: Download },
   { href: "/dashboard/subscription", label: "Subscription", icon: CreditCard },
+  { href: "/dashboard/certification", label: "Certification", icon: GraduationCap },
   { href: "/dashboard/settings", label: "Settings", icon: Settings },
 ];
 

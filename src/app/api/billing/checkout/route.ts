@@ -1,7 +1,7 @@
 import { apiError, parseJson } from '@/lib/api/http';
 import { getRequestContext } from '@/lib/api/context';
 import { findOrCreateCustomer } from '@/lib/billing/database';
-import { appUrl, assertCheckoutPriceContract, getStripe, PRICE_IDS } from '@/lib/billing/stripe';
+import { appUrl, assertCheckoutPriceContract, getStripe, resolveContractPriceId } from '@/lib/billing/stripe';
 
 export async function POST(request: Request) {
   const context = await getRequestContext(request);
@@ -9,7 +9,7 @@ export async function POST(request: Request) {
   try {
     const body = await parseJson(request) as { plan?: 'professional' | 'team' };
     if (body.plan !== 'professional' && body.plan !== 'team') return apiError('INVALID_PLAN', 'Plan must be professional or team.', 400);
-    const priceId = PRICE_IDS[body.plan]();
+    const priceId = await resolveContractPriceId(body.plan);
     if (!priceId) return apiError('BILLING_NOT_CONFIGURED', `Stripe price for ${body.plan} is not configured.`, 503);
     try {
       await assertCheckoutPriceContract(body.plan, priceId);

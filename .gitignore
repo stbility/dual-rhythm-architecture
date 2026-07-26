@@ -34,3 +34,7 @@ next-env.d.ts
 # codebuddy internal
 .codebuddy/
 .env*
+
+# browser automation artifacts
+.playwright-cli/
+

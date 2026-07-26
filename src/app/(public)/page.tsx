@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Activity, TrendingUp, Shield, Zap, ArrowRight, BarChart3 } from "lucide-react";
+import { Activity, TrendingUp, Shield, Zap, BarChart3 } from "lucide-react";
+import AuthAwareCta from "@/components/landing/AuthAwareCta";
 
 export default function LandingPage() {
   return (
@@ -34,10 +35,7 @@ export default function LandingPage() {
           </p>
 
           <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Link href="/register" className="btn-primary group">
-              Start Quick Score
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-            </Link>
+            <AuthAwareCta label="Start Quick Score" />
             <Link href="/products" className="btn-ghost">
               Explore Products
             </Link>
@@ -132,10 +130,7 @@ export default function LandingPage() {
             Join the platform that quantifies organizational resilience under
             acceleration.
           </p>
-          <Link href="/register" className="btn-primary mt-6 group">
-            Get Started Free
-            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-          </Link>
+          <AuthAwareCta label="Get Started Free" className="mt-6" />
         </div>
       </section>
 

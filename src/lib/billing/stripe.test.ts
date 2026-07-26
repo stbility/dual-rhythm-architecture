@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type Stripe from 'stripe';
-import { assertProfessionalCheckoutFulfillment, assertTeamSubscriptionFulfillment, OFFICIAL_STRIPE_ACCOUNT_ID, summarizeStripeBinding } from './stripe';
+import { assertProfessionalCheckoutFulfillment, assertTeamSubscriptionFulfillment, OFFICIAL_STRIPE_ACCOUNT_ID, selectContractPrice, summarizeStripeBinding } from './stripe';
 
 function price(input: { amount: number; recurring: boolean; intervalCount?: number; livemode?: boolean }): Stripe.Price {
   return {
@@ -63,6 +63,24 @@ describe('official Stripe binding', () => {
       currency: 'usd',
       metadata: { tier: 'professional' },
     })).toThrow(/fulfillment contract/);
+  });
+
+  it('selects the unique contract-matching price without any configured price id', () => {
+    const professional = price({ amount: 29_900, recurring: false });
+    const team = price({ amount: 69_900, recurring: true, intervalCount: 3 });
+    const noise = [
+      price({ amount: 49_900, recurring: true }),
+      price({ amount: 250_000, recurring: true }),
+      price({ amount: 29_900, recurring: true }),
+    ];
+    expect(selectContractPrice([...noise, professional, team], 'professional')?.id).toBe(professional.id);
+    expect(selectContractPrice([...noise, professional, team], 'team')?.id).toBe(team.id);
+    expect(selectContractPrice(noise, 'professional')).toBeNull();
+  });
+
+  it('refuses to guess when two active prices match the same contract', () => {
+    const duplicates = [price({ amount: 29_900, recurring: false }), price({ amount: 29_900, recurring: false })];
+    expect(() => selectContractPrice(duplicates, 'professional')).toThrow(/disambiguate/);
   });
 
   it('accepts only one Team item using the configured quarterly price', () => {
