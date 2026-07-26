@@ -2,7 +2,7 @@ import type Stripe from 'stripe';
 import type { ProductTier } from '@/types';
 import { bindCustomerToOrganization, grantOneTimeEntitlement, grantProfessional, organizationForCustomer, setSubscriptionEntitlement, setTeamEntitlement } from './database';
 import { oneTimeAllowanceForTier, tierForCheckoutSession, tierForPrice } from './catalog';
-import { assertCheckoutPriceContract, assertProfessionalCheckoutFulfillment, assertTeamSubscriptionFulfillment, getStripe, PRICE_IDS } from './stripe';
+import { assertCheckoutPriceContract, assertProfessionalCheckoutFulfillment, assertTeamSubscriptionFulfillment, getStripe, resolveContractPriceId } from './stripe';
 import { createAdminClient } from '@/lib/supabase/admin';
 
 function customerId(value: string | Stripe.Customer | Stripe.DeletedCustomer | null): string | null {
@@ -50,7 +50,7 @@ export async function fulfillProfessionalCheckout(session: Stripe.Checkout.Sessi
   const organizationId = session.metadata?.organization_id;
   if (!organizationId) throw new Error('Checkout session is missing organization metadata.');
   assertProfessionalCheckoutFulfillment(session);
-  const configuredPriceId = PRICE_IDS.professional();
+  const configuredPriceId = await resolveContractPriceId('professional');
   if (!configuredPriceId) throw new Error('Professional price is not configured.');
   await assertCheckoutPriceContract('professional', configuredPriceId);
   const id = customerId(session.customer);
@@ -69,7 +69,7 @@ export async function fulfillProfessionalCheckout(session: Stripe.Checkout.Sessi
  * Idempotent: an existing active team entitlement is updated in place.
  */
 export async function fulfillTeamSubscription(subscription: Stripe.Subscription, organizationId: string): Promise<{ organizationId: string; status: 'active' | 'past_due' | 'canceled' | 'expired' }> {
-  const configuredPriceId = PRICE_IDS.team();
+  const configuredPriceId = await resolveContractPriceId('team');
   if (!configuredPriceId) throw new Error('Team price is not configured.');
   assertTeamSubscriptionFulfillment(subscription, configuredPriceId);
   await assertCheckoutPriceContract('team', configuredPriceId);

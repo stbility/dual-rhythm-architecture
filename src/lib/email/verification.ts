@@ -13,7 +13,7 @@ export interface ResendBindingStatus {
 
 export async function verifyResendBinding(): Promise<ResendBindingStatus> {
   const key = requireEnvironmentValue('RESEND_API_KEY');
-  const sender = environmentValue('REPORT_EMAIL_FROM');
+  const sender = environmentValue('REPORT_EMAIL_FROM') ?? APPROVED_REPORT_FROM;
   const senderMatches = sender === APPROVED_REPORT_FROM;
   const { data, error } = await new Resend(key).domains.list();
   if (error) return { ready: false, configured: true, senderMatches, domainVerified: false };

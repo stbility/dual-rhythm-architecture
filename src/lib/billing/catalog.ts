@@ -5,34 +5,17 @@ import type { ProductTier } from '@/types';
  * Maps Stripe prices to commercial tiers for purchases made through
  * Stripe Payment Links (which carry no application metadata).
  *
- * Resolution order:
- *  1. Explicitly configured price ids (STRIPE_*_PRICE_ID env vars).
- *  2. Amount + billing-interval signature (USD). The six funnel products
- *     have unique signatures: 0 / 29900 one-time / 49900 monthly /
- *     69900 quarterly / 250000 monthly / 500000 yearly.
+ * Resolution uses the amount + billing-interval signature (USD). The six
+ * funnel products have unique signatures: 0 / 29900 one-time / 49900 monthly /
+ * 69900 quarterly / 250000 monthly / 500000 yearly. No STRIPE_*_PRICE_ID
+ * environment variables are involved: the bound Stripe account is the
+ * single source of truth.
  */
 
 interface PriceSignature {
   unitAmount: number | null;
   currency: string | null;
   recurring: { interval: string; interval_count: number } | null;
-}
-
-const TIER_PRICE_ID_ENV: Array<{ tier: ProductTier; env: string }> = [
-  { tier: 'professional', env: 'STRIPE_PROFESSIONAL_PRICE_ID' },
-  { tier: 'team', env: 'STRIPE_TEAM_PRICE_ID' },
-  { tier: 'consultant', env: 'STRIPE_CONSULTANT_PRICE_ID' },
-  { tier: 'enterprise', env: 'STRIPE_ENTERPRISE_PRICE_ID' },
-  { tier: 'certification', env: 'STRIPE_CERTIFICATION_PRICE_ID' },
-];
-
-export function tierForPriceId(priceId: string | null | undefined): ProductTier | null {
-  if (!priceId) return null;
-  for (const { tier, env } of TIER_PRICE_ID_ENV) {
-    const configured = process.env[env]?.trim();
-    if (configured && configured === priceId) return tier;
-  }
-  return null;
 }
 
 export function tierForPriceSignature(signature: PriceSignature): ProductTier | null {
@@ -56,8 +39,6 @@ export function tierForPriceSignature(signature: PriceSignature): ProductTier | 
 
 export function tierForPrice(price: Stripe.Price | null | undefined): ProductTier | null {
   if (!price) return null;
-  const byId = tierForPriceId(price.id);
-  if (byId) return byId;
   return tierForPriceSignature({
     unitAmount: price.unit_amount,
     currency: price.currency,

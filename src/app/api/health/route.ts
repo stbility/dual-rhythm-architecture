@@ -13,8 +13,8 @@ export async function GET(request: Request) {
   const adminKey = hasEnvironmentValue('SUPABASE_SECRET_KEY') || hasEnvironmentValue('SUPABASE_SERVICE_ROLE_KEY');
   const configuration = {
     supabase: isOfficialSupabaseUrl(supabaseUrl) && Boolean(adminKey),
-    stripe: ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET', 'STRIPE_PROFESSIONAL_PRICE_ID', 'STRIPE_TEAM_PRICE_ID'].every(hasEnvironmentValue),
-    resend: ['RESEND_API_KEY', 'REPORT_EMAIL_FROM'].every(hasEnvironmentValue),
+    stripe: ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET'].every(hasEnvironmentValue),
+    resend: hasEnvironmentValue('RESEND_API_KEY'),
   };
   let database = false;
   if (configuration.supabase) {

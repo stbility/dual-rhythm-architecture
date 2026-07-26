@@ -1,12 +1,17 @@
 import { Resend } from 'resend';
+import { APPROVED_REPORT_FROM } from './verification';
 
 type DeliveryStatus = 'delivered' | 'missing-configuration' | 'failed';
+
+/** Sender defaults to the approved report identity on the verified domain; REPORT_EMAIL_FROM is an optional override. */
+export function resolveReportSender(): string {
+  return process.env.REPORT_EMAIL_FROM?.trim() || APPROVED_REPORT_FROM;
+}
 
 export async function deliverReport(input: { to: string; assessmentId: string; pdf: Buffer; reportTitle?: string; filenameSlug?: string }): Promise<{ delivered: boolean; status: DeliveryStatus; error?: string }> {
   const key = process.env.RESEND_API_KEY;
   if (!key) return { delivered: false, status: 'missing-configuration', error: 'RESEND_API_KEY is missing.' };
-  const from = process.env.REPORT_EMAIL_FROM;
-  if (!from) return { delivered: false, status: 'missing-configuration', error: 'REPORT_EMAIL_FROM is missing.' };
+  const from = resolveReportSender();
   try {
     const { error } = await new Resend(key).emails.send(
       {
