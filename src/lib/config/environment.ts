@@ -31,8 +31,17 @@ export function deploymentEnvironment(): DeploymentEnvironment {
   return 'unknown';
 }
 
+function vercelProvidedUrl(): string | null {
+  // Vercel injects both hosts automatically (no manual env setup required).
+  // Prefer the stable production host over the per-deployment host so Stripe
+  // checkout and portal return URLs survive redeploys.
+  const host = environmentValue('VERCEL_PROJECT_PRODUCTION_URL') ?? environmentValue('VERCEL_URL');
+  return host ? `https://${host}` : null;
+}
+
 export function requireApplicationUrl(): string {
-  const configured = requireEnvironmentValue('NEXT_PUBLIC_APP_URL');
+  const configured = environmentValue('NEXT_PUBLIC_APP_URL') ?? vercelProvidedUrl();
+  if (!configured) throw new Error('NEXT_PUBLIC_APP_URL is missing.');
   let url: URL;
   try {
     url = new URL(configured);
